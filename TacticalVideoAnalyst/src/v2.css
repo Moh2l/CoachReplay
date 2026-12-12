@@ -27,3 +27,15 @@
 .v2-shell:has(.v2-presentation-panel) .v2-layout{grid-template-columns:minmax(0,1fr) 300px}
 .v2-shell:has(.v2-presentation-panel) .v2-player{box-shadow:0 0 0 1px #2b85a8}
 @media(max-width:760px){.v2-annotation-toolbar{gap:5px}.v2-annotation-toolbar b{flex-basis:100%}.v2-annotation-toolbar button{flex:1;padding:9px 5px}.v2-present-head{align-items:flex-start}.v2-present-head button{font-size:9px;padding:7px}.v2-present-actions button{flex:1;padding:9px 5px;font-size:9px}.v2-library-head{flex-wrap:wrap}.v2-present-launch{font-size:9px;padding:7px}}
+
+/* Presentation mode takes over the viewport for a group debrief. */
+.v2-shell:has(.v2-presentation-panel){position:fixed;inset:0;z-index:100;overflow:auto;background:#070d17}
+.v2-shell:has(.v2-presentation-panel) .v2-top{position:relative;flex-shrink:0}
+.v2-shell:has(.v2-presentation-panel) .v2-layout{display:block;width:min(1440px,96%);margin:18px auto;padding:0}
+.v2-shell:has(.v2-presentation-panel) .v2-heading,.v2-shell:has(.v2-presentation-panel) .v2-source-tabs,.v2-shell:has(.v2-presentation-panel) .v2-source-tools,.v2-shell:has(.v2-presentation-panel) .v2-library{display:none!important}
+.v2-shell:has(.v2-presentation-panel) .v2-main{width:100%;max-width:1280px;margin:0 auto}
+.v2-shell:has(.v2-presentation-panel) .v2-player{width:100%;max-height:70vh;aspect-ratio:16/9}
+.v2-shell:has(.v2-presentation-panel) .v2-player video{max-height:70vh}
+.v2-shell:has(.v2-presentation-panel) .v2-presentation-panel{margin:12px auto;max-width:1280px}
+.v2-shell:has(.v2-presentation-panel) .v2-footer{display:none}
+@media(max-width:760px){.v2-shell:has(.v2-presentation-panel) .v2-layout{width:calc(100% - 16px);margin:10px auto}.v2-shell:has(.v2-presentation-panel) .v2-player{max-height:52vh}.v2-shell:has(.v2-presentation-panel) .v2-player video{max-height:52vh}}
