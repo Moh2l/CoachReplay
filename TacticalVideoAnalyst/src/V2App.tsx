@@ -7,7 +7,7 @@ type Clip = { id:string; name:string; tag:string; start:number; end:number; sour
 type Chunk = { at:number; data:Blob };
 const TAGS=['Action positive','Action à corriger','Transition','Attaque placée','Défense','Coup de pied arrêté','Occasion / But','Autre'];
 const uid=()=>Math.random().toString(36).slice(2,10);
-const time=(n:number)=>{const s=Math.max(0,n||0);return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`};
+const time=(n:number)=>{const s=Math.max(0,Math.floor(n||0));const h=Math.floor(s/3600);const m=Math.floor((s%3600)/60);const sec=s%60;return h>0?`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`:`${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`};
 const mime=()=>['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x))||'';
 
 declare global { interface Window { YT?:any; onYouTubeIframeAPIReady?:()=>void } }
