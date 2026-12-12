@@ -18,7 +18,7 @@ export default function V2App(){
  const [fileUrl,setFileUrl]=useState(''); const [fileName,setFileName]=useState('');
  const [youtubeUrl,setYoutubeUrl]=useState(''); const [youtubeId,setYoutubeId]=useState('');
  const [live,setLive]=useState(false); const [recording,setRecording]=useState(false);
- const [clips,setClips]=useState<Clip[]>([]); const [tag,setTag]=useState(TAGS[0]);
+ const [clips,setClips]=useState<Clip[]>(()=>{try{return JSON.parse(localStorage.getItem('tva-v2-clips')||'[]') as Clip[]}catch{return []}}); const [tag,setTag]=useState(TAGS[0]);
  const [preRoll,setPreRoll]=useState(5); const [postRoll,setPostRoll]=useState(5);
  const [inPoint,setInPoint]=useState<number|null>(null); const [outPoint,setOutPoint]=useState<number|null>(null);
  const [currentTime,setCurrentTime]=useState(0); const [duration,setDuration]=useState(0); const [editorClipId,setEditorClipId]=useState<string|null>(null); const [annotationTool,setAnnotationTool]=useState<'arrow'|'pencil'|'zone'|'player'>('arrow'); const [annotationColor,setAnnotationColor]=useState('#ffca55'); const [draftAnnotation,setDraftAnnotation]=useState<Annotation|null>(null); const [presentation,setPresentation]=useState(false); const [presentationNote,setPresentationNote]=useState(''); const [presentIndex,setPresentIndex]=useState(0);
@@ -27,6 +27,7 @@ export default function V2App(){
  const stream=useRef<MediaStream|null>(null); const recorder=useRef<MediaRecorder|null>(null); const chunks=useRef<Chunk[]>([]); const initChunk=useRef<Blob|null>(null); const liveStartedAt=useRef(0);
  const ytHost=useRef<HTMLDivElement>(null); const ytPlayer=useRef<any>(null); const ytTimer=useRef<number>(0); const loopClip=useRef<Clip|null>(null);
 
+ useEffect(()=>{try{localStorage.setItem('tva-v2-clips',JSON.stringify(clips.map(({id,name,tag,start,end,source,status,annotations,note})=>({id,name,tag,start,end,source,status,annotations,note}))))}catch{}},[clips]);
  const notify=(s:string)=>{setNotice(s);window.setTimeout(()=>setNotice(''),2800)};
  const toggleYoutubeLoop=(clip:Clip)=>{if(loopClip.current?.id===clip.id){loopClip.current=null;setLoopClipId(null);ytPlayer.current?.pauseVideo?.();notify('Boucle arrêtée.');return}loopClip.current=clip;setLoopClipId(clip.id);if(ytPlayer.current){ytPlayer.current.seekTo(clip.start,true);ytPlayer.current.playVideo();}notify('Lecture en boucle activée pour cette séquence.');};
  const stopLive=()=>{try{recorder.current?.stop()}catch{};stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;setLive(false);setRecording(false)};
