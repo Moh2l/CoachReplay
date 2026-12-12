@@ -1,23 +1,31 @@
-# Tactical Video Analyst
+# Tactical Video Analyst — V2 bêta
 
-Application web d'analyse vidéo sportive et de télestration tactique.
+Application web d'analyse vidéo sportive et de création de clips, optimisée smartphone, tablette et ordinateur.
 
-## Démarrage
+## Lancer le projet
 ```bash
 npm install
 npm run dev
 ```
 
-## Fonctionnalités bêta
-- Lecture YouTube via l'API officielle IFrame (vidéos publiques/non répertoriées et Live avec DVR si activé).
-- Contrôles de lecture, vitesse, navigation temporelle et plein écran.
-- Marqueurs In/Out, séquences classées par thème, lecture en boucle et playlist filtrée.
-- Télestration : flèche, tracé libre, joueur, zone polygonale, palette et durée d'affichage.
-- Coordonnées normalisées à la taille du lecteur, redessin responsive et Pointer Events tactiles.
-- Export/import JSON local.
+## V2 — première tranche technique
+- **Replay local** : import d'un fichier vidéo, marquage IN/OUT et export d'un segment WebM via `HTMLVideoElement.captureStream()` et `MediaRecorder` (selon les capacités du navigateur).
+- **Direct caméra** : capture caméra/micro, buffer glissant local de 75 secondes, tags d'action avec pré-roll et post-roll, création et export de clips WebM.
+- **YouTube** : lecture via l'API IFrame et repères IN/OUT référencés par timecodes. Le média YouTube n'est pas extrait ni téléchargé.
+- **Bibliothèque unifiée** : regroupe les clips live, replay et les références YouTube.
+- **Responsive** : mise en page ordinateur, tablette et smartphone.
 
-## Limites connues
-- Les vidéos dont l'intégration est désactivée par leur diffuseur ne peuvent pas être lues dans le lecteur embarqué.
-- L'accès au direct dépend de la disponibilité du DVR YouTube.
-- Les séquences référencent des timecodes ; aucun flux vidéo n'est téléchargé, découpé ou hébergé.
-- Le stockage cloud, l'authentification et le partage sécurisé sont prévus en phase 2.
+## Limites de cette tranche
+- Le direct fonctionne avec une caméra/micro accessibles au navigateur. Les flux réseau RTSP/NDI/HDMI et les cartes d'acquisition nécessitent un adaptateur ou une passerelle compatible.
+- Le buffer live assemble des segments WebM de MediaRecorder : les frontières sont approximatives au pas d'enregistrement et dépendent du navigateur.
+- L'export de replay dépend de `captureStream()` et `MediaRecorder`, dont la prise en charge varie selon les navigateurs. Le format exporté est WebM.
+- YouTube permet les timecodes, pas l'extraction du fichier.
+- Bibliothèque et clips restent locaux au navigateur dans cette version : pas encore de compte, base cloud ou partage multi-utilisateur.
+
+## Étapes suivantes
+1. Fiabiliser la capture live avec source RTMP/WebRTC et buffer paramétrable.
+2. Ajouter le moteur de découpe précis (frame-accurate), format MP4 et traitement serveur optionnel.
+3. Ajouter édition de clips, timeline multi-pistes et playlists.
+4. Ajouter autosauvegarde, IndexedDB et reprise de session.
+5. Ajouter comptes, stockage cloud et partage équipe.
+6. Ajouter tests automatisés sur Safari iPadOS, Chrome et Firefox.
