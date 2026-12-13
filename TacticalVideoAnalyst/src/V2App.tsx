@@ -56,7 +56,7 @@ export default function V2App(){
   const duration=Math.max(.1,c.end-c.start);
   const code=await ff.exec(['-ss',String(c.start),'-i',inputName,'-t',String(duration),'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','ultrafast','-crf','23','-c:a','aac','-b:a','128k','-movflags','+faststart',outputName]);
   ff.off('progress',progressHandler);if(code!==0)throw new Error('FFmpeg export failed');
-  const output=await ff.readFile(outputName) as Uint8Array;const blob=new Blob([output],{type:'video/mp4'});
+  const output=await ff.readFile(outputName) as Uint8Array;const safeBuffer=new ArrayBuffer(output.byteLength);new Uint8Array(safeBuffer).set(output);const blob=new Blob([safeBuffer],{type:'video/mp4'});
   setClips(v=>v.map(x=>x.id===c.id?{...x,status:'MP4 généré · téléchargement prêt'}:x));download(blob,safe(c.name)+'.mp4');notify('Clip MP4 créé et téléchargé.');
   try{await ff.deleteFile(inputName);await ff.deleteFile(outputName)}catch{}
  }catch(e){console.error(e);notify('Échec de l’export MP4. Vérifie le format du fichier et la mémoire disponible.')}
