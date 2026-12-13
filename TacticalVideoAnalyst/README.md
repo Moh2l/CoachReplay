@@ -29,3 +29,14 @@ npm run dev
 4. Ajouter autosauvegarde, IndexedDB et reprise de session.
 5. Ajouter comptes, stockage cloud et partage équipe.
 6. Ajouter tests automatisés sur Safari iPadOS, Chrome et Firefox.
+
+
+## Export MP4 des séquences YouTube (source autorisée)
+- Une séquence YouTube conserve son identifiant vidéo et ses timecodes IN/OUT.
+- L'utilisateur peut associer une copie vidéo locale qu'il possède ou est autorisé à monter.
+- FFmpeg.wasm découpe cette copie selon les timecodes et génère un fichier MP4 H.264/AAC téléchargeable.
+- Le traitement se fait dans le navigateur : aucun fichier vidéo n'est envoyé à un serveur par cette fonction.
+- Le moteur FFmpeg et son WebAssembly sont chargés à la première exportation depuis un CDN.
+- Le fichier source doit être réassocié après rechargement de la page ; les clips et timecodes restent conservés dans le stockage local du navigateur.
+- La conversion MP4 peut consommer beaucoup de mémoire. Les longues vidéos et les gros fichiers peuvent échouer sur iPad/Safari ; pour ces cas, un moteur FFmpeg côté serveur ou un traitement par segments sera nécessaire.
+- Cette fonction ne télécharge pas la vidéo depuis YouTube et ne contourne pas les restrictions de la plateforme. L'utilisateur doit fournir une copie obtenue légalement.
