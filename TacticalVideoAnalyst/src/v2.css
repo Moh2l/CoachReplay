@@ -39,3 +39,12 @@
 .v2-shell:has(.v2-presentation-panel) .v2-presentation-panel{margin:12px auto;max-width:1280px}
 .v2-shell:has(.v2-presentation-panel) .v2-footer{display:none}
 @media(max-width:760px){.v2-shell:has(.v2-presentation-panel) .v2-layout{width:calc(100% - 16px);margin:10px auto}.v2-shell:has(.v2-presentation-panel) .v2-player{max-height:52vh}.v2-shell:has(.v2-presentation-panel) .v2-player video{max-height:52vh}}
+
+/* Authorized source-file association and browser-side MP4 export */
+.v2-authorized-source{border-color:#31516a;background:#102033}
+.v2-authorized-source .v2-action{background:#176b91}
+.v2-export-progress{margin:-2px 0 11px;padding:10px 12px;border:1px solid #28516b;border-radius:8px;background:#0d1d2c;color:#a8dff7;font:10px 'DM Mono'}
+.v2-export-progress>div{height:5px;margin-top:8px;border-radius:8px;background:#263a4d;overflow:hidden}
+.v2-export-progress i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#1599c8,#55d4e9);transition:width .2s}
+.v2-clip-actions button:disabled{opacity:.3;cursor:not-allowed}
+@media(max-width:760px){.v2-authorized-source{align-items:stretch}.v2-authorized-source .v2-action{width:100%}.v2-authorized-source span{width:100%}}
