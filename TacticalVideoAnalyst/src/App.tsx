@@ -827,9 +827,6 @@ export default function App() {
         setPlayerError('Impossible de démarrer la capture. Vérifiez que vous avez autorisé le partage de l’onglet.');
       }
     }
-  };setIsRecording(false);
-      setRecordingSeqId(null);
-    }
   };
 
   const toggleDrawMode = () => {
