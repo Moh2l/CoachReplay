@@ -765,15 +765,19 @@ export default function App() {
       }
       if (!positioned) throw new Error('SEEK_TIMEOUT');
 
+      // Chrome/Chromium peut annoncer MP4 comme pris en charge tout en échouant
+      // sur l'enregistrement d'un flux d'écran. Préférer WebM, mieux supporté
+      // par MediaRecorder pour la capture d'onglet en temps réel.
       const mimeTypes = [
-        'video/mp4;codecs=avc1,mp4a.40.2',
-        'video/mp4',
         'video/webm;codecs=vp9,opus',
         'video/webm;codecs=vp8,opus',
         'video/webm',
       ];
       const supportedMime = mimeTypes.find((type) => MediaRecorder.isTypeSupported(type)) || '';
-      const fileExtension = supportedMime.includes('mp4') ? 'mp4' : 'webm';
+      if (!supportedMime && typeof MediaRecorder.isTypeSupported === 'function') {
+        throw new Error('NO_SUPPORTED_RECORDING_FORMAT');
+      }
+      const fileExtension = 'webm';
 
       recordedChunksRef.current = [];
       const recorder = new MediaRecorder(stream, supportedMime ? { mimeType: supportedMime } : undefined);
@@ -783,8 +787,10 @@ export default function App() {
         if (event.data && event.data.size > 0) recordedChunksRef.current.push(event.data);
       };
 
-      recorder.onerror = () => {
-        setPlayerError('Une erreur est survenue pendant l’enregistrement de la séquence.');
+      recorder.onerror = (event) => {
+        const detail = event?.error?.message || event?.error?.name || 'erreur MediaRecorder non précisée';
+        console.error('Erreur MediaRecorder pendant la capture:', event?.error || event);
+        setPlayerError(`Échec de l’enregistrement vidéo : ${detail}. Vérifiez que l’onglet partagé reste ouvert et relancez la capture.`);
       };
 
       recorder.onstop = () => {
