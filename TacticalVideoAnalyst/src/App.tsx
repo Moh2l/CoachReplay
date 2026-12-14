@@ -686,7 +686,11 @@ export default function App() {
       captureStreamRef.current?.getTracks().forEach((track) => track.stop());
       captureStreamRef.current = null;
     }
-    /**
+    setIsRecording(false);
+    setRecordingSeqId(null);
+  }, []);
+
+  /**
    * Enregistre toute la durée de la séquence, du timecode In au timecode Out.
    * L'enregistrement ne démarre qu'une fois le lecteur précisément positionné
    * au début : cela évite de perdre les premières images pendant le seek YouTube.
