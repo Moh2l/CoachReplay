@@ -171,6 +171,8 @@ export default function App() {
   const mediaRecorderRef = useRef(null);
   const recordedChunksRef = useRef([]);
   const captureStreamRef = useRef(null);
+  // N'autorise l'arrêt sur le timecode Out qu'après le vrai événement PLAYING de YouTube.
+  const capturePlaybackStartedRef = useRef(false);
 
   // --- État Télestration (Canvas Tactique) ---
   const [isDrawMode, setIsDrawMode] = useState(false);
@@ -234,6 +236,9 @@ export default function App() {
             if (!isMounted) return;
             // 1 = PLAYING, 2 = PAUSED, 0 = ENDED
             setIsPlaying(event.data === 1);
+            if (event.data === 1 && mediaRecorderRef.current?.state === 'recording') {
+              capturePlaybackStartedRef.current = true;
+            }
             if (event.data === 1 && playerRef.current?.getDuration) {
               setDuration(playerRef.current.getDuration());
             }
@@ -297,7 +302,12 @@ export default function App() {
 
           if (seq && time >= seq.endTime) {
             // Arrêt automatique de la capture vidéo à la fin de l'extrait
-            if (isRecording && recordingSeqId === seq.id) {
+            if (
+              isRecording &&
+              recordingSeqId === seq.id &&
+              capturePlaybackStartedRef.current &&
+              time >= seq.startTime - 0.05
+            ) {
               stopVideoCapture();
               p.pauseVideo();
             } else if (isPlaylistMode) {
@@ -678,6 +688,7 @@ export default function App() {
    * Arrête proprement la capture vidéo et déclenche le téléchargement du fichier
    */
   const stopVideoCapture = useCallback(() => {
+    capturePlaybackStartedRef.current = false;
     const recorder = mediaRecorderRef.current;
     if (recorder && recorder.state !== 'inactive') {
       // Ne pas arrêter les pistes ici : MediaRecorder doit d'abord émettre son dernier bloc.
@@ -736,6 +747,9 @@ export default function App() {
         }
       }
 
+      // Bloquer toute condition d'arrêt automatique pendant le seek et le démarrage.
+      capturePlaybackStartedRef.current = false;
+
       // Positionner le lecteur sur In et attendre la fin effective du seek AVANT REC.
       playerRef.current.pauseVideo();
       playerRef.current.seekTo(seq.startTime, true);
@@ -779,6 +793,7 @@ export default function App() {
         });
         recordedChunksRef.current = [];
         mediaRecorderRef.current = null;
+        capturePlaybackStartedRef.current = false;
         captureStreamRef.current?.getTracks().forEach((track) => track.stop());
         captureStreamRef.current = null;
 
@@ -822,6 +837,7 @@ export default function App() {
       stream?.getTracks().forEach((track) => track.stop());
       captureStreamRef.current = null;
       mediaRecorderRef.current = null;
+      capturePlaybackStartedRef.current = false;
       setIsRecording(false);
       setRecordingSeqId(null);
       if (err?.name === 'NotAllowedError') return;
