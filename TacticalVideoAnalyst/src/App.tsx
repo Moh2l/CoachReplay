@@ -1,72 +1,1680 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Circle, Clock3, Download, FileJson, Flag, FolderOpen, Gauge, Hand, Layers, Maximize, Minus, Pause, Pencil, Play, Plus, Radio, Redo2, RotateCcw, Save, Scissors, Settings2, Square, Trash2, Upload, Video, X } from 'lucide-react';
+// @ts-nocheck
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import {
+  Play,
+  Pause,
+  Repeat,
+  Pencil,
+  Undo2,
+  Trash2,
+  Plus,
+  Maximize,
+  Minimize,
+  Link as LinkIcon,
+  Scissors,
+  Check,
+  RotateCcw,
+  RotateCw,
+  Download,
+  Upload,
+  Eye,
+  Clock,
+  Tag,
+  Layers,
+  AlertCircle,
+  Sparkles,
+  ChevronRight,
+  SlidersHorizontal,
+  Share2,
+  ExternalLink,
+  Copy,
+  Video,
+  Square
+} from 'lucide-react';
 
-type Tool = 'select'|'arrow'|'freehand'|'player'|'polygon';
-type Shape = {id:string;type:Exclude<Tool,'select'>;points:number[];color:string;startTime:number;endTime:number};
-type Clip = {id:string;title:string;startTime:number;endTime:number;tag:string;notes:string};
-type Session = {videoUrl:string;videoId:string;title:string;clips:Clip[];shapes:Shape[]};
-const TAGS=['Transition offensive','Pressing haut','Bloc défensif','Coup de pied arrêté','Occasion / But','Sortie de pressing','Défense placée','Autre'];
-const COLORS=[{name:'Jaune',value:'#facc15'},{name:'Rouge',value:'#fb4b55'},{name:'Bleu',value:'#38bdf8'},{name:'Vert',value:'#4ade80'},{name:'Blanc',value:'#f8fafc'}];
-const uid=()=>Math.random().toString(36).slice(2,10);
-const fmt=(n:number)=>{const s=Math.max(0,n||0);return `${Math.floor(s/60).toString().padStart(2,'0')}:${Math.floor(s%60).toString().padStart(2,'0')}.${Math.floor((s%1)*10)}`};
-function getVideoId(raw:string){try{const u=new URL(raw);if(u.hostname.includes('youtu.be'))return u.pathname.slice(1).split('/')[0];if(u.searchParams.get('v'))return u.searchParams.get('v')!;const p=u.pathname.split('/').filter(Boolean);if(['live','shorts','embed'].includes(p[0]))return p[1]||'';}catch{}return /^[\w-]{11}$/.test(raw.trim())?raw.trim():''}
-declare global {interface Window {YT?:any;onYouTubeIframeAPIReady?:()=>void}}
-export default function App(){
- const [url,setUrl]=useState(''); const [videoId,setVideoId]=useState(''); const [title,setTitle]=useState('Analyse vidéo'); const [loaded,setLoaded]=useState(false);
- const [clips,setClips]=useState<Clip[]>([]); const [shapes,setShapes]=useState<Shape[]>([]); const [activeClip,setActiveClip]=useState<string|null>(null);
- const [currentTime,setCurrentTime]=useState(0); const [duration,setDuration]=useState(0); const [playing,setPlaying]=useState(false); const [speed,setSpeed]=useState(1);
- const [tool,setTool]=useState<Tool>('select'); const [color,setColor]=useState(COLORS[0].value); const [drawDuration,setDrawDuration]=useState(3.5);
- const [draft,setDraft]=useState({in:0,out:0,title:'',tag:TAGS[0],notes:''}); const [loop,setLoop]=useState(false); const [filter,setFilter]=useState('Tous');
- const [notice,setNotice]=useState(''); const [showNew,setShowNew]=useState(false); const [tab,setTab]=useState<'sequences'|'annotations'>('sequences');
- const player=useRef<any>(null); const host=useRef<HTMLDivElement>(null); const canvas=useRef<HTMLCanvasElement>(null); const wrap=useRef<HTMLDivElement>(null); const raf=useRef<number>(0); const drawing=useRef(false); const draftShape=useRef<Shape|null>(null); const polygon=useRef<number[]>([]);
- const active=clips.find(c=>c.id===activeClip)||null;
- const notify=(s:string)=>{setNotice(s);window.setTimeout(()=>setNotice(''),2300)};
- const seek=useCallback((t:number)=>{if(player.current){player.current.seekTo(Math.max(0,t),true);setCurrentTime(Math.max(0,t));}},[]);
- const command=(name:string,args:any[]=[])=>{const p=player.current;if(!p)return;try{(p as any)[name](...args)}catch{}};
- const playPause=()=>{if(!player.current)return;if(playing){command('pauseVideo');setPlaying(false)}else{command('playVideo');setPlaying(true)}};
- const loadVideo=()=>{const id=getVideoId(url);if(!id){notify('Lien YouTube invalide.');return}setVideoId(id);setLoaded(true);setClips([]);setShapes([]);setActiveClip(null);setCurrentTime(0);setDuration(0);setShowNew(false);};
- useEffect(()=>{if(!loaded||!host.current)return;let disposed=false;const init=()=>{if(disposed||!window.YT?.Player||!host.current)return;player.current=new window.YT.Player(host.current,{videoId,playerVars:{playsinline:1,rel:0,modestbranding:1,enablejsapi:1},events:{onReady:(e:any)=>{setDuration(e.target.getDuration()||0);},onStateChange:(e:any)=>{setPlaying(e.data===1);if(e.data===1){const tick=()=>{if(!player.current)return;const t=player.current.getCurrentTime?.()||0;setCurrentTime(t);const d=player.current.getDuration?.()||0;if(d)setDuration(d);if(loop&&active&&t>=active.endTime){player.current.seekTo(active.startTime,true)}else if(active&&t>=active.endTime){player.current.pauseVideo();setPlaying(false)}raf.current=requestAnimationFrame(tick)};cancelAnimationFrame(raf.current);raf.current=requestAnimationFrame(tick)}}}})};if(window.YT?.Player){init();return()=>{disposed=true;cancelAnimationFrame(raf.current);player.current?.destroy?.()}}let s=document.querySelector<HTMLScriptElement>('script[data-youtube-api]');if(!s){s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.dataset.youtubeApi='true';document.head.appendChild(s)}s.addEventListener('load',init);window.onYouTubeIframeAPIReady=init;return()=>{disposed=true;cancelAnimationFrame(raf.current);s?.removeEventListener('load',init);player.current?.destroy?.();player.current=null}},[loaded,videoId,loop,active?.id,active?.startTime,active?.endTime]);
- const visibleShapes=useMemo(()=>shapes.filter(s=>currentTime>=s.startTime&&currentTime<=s.endTime),[shapes,currentTime]);
- const redraw=useCallback(()=>{const c=canvas.current,w=wrap.current;if(!c||!w)return;const r=w.getBoundingClientRect();const dpr=window.devicePixelRatio||1;c.width=r.width*dpr;c.height=r.height*dpr;c.style.width=r.width+'px';c.style.height=r.height+'px';const x=c.getContext('2d');if(!x)return;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,r.width,r.height);const all=[...visibleShapes,...(draftShape.current?[draftShape.current]:[])];all.forEach(s=>{const p=s.points.map((v,i)=>i%2===0?v*r.width:v*r.height);x.strokeStyle=s.color;x.fillStyle=s.color+'30';x.lineWidth=3;x.lineCap='round';x.lineJoin='round';x.beginPath();if(s.type==='freehand'){x.moveTo(p[0]||0,p[1]||0);for(let i=2;i<p.length;i+=2)x.lineTo(p[i],p[i+1])}else if(s.type==='player'){x.ellipse(p[0],p[1],Math.max(9,(p[2]||.035)*r.width),Math.max(14,(p[3]||.014)*r.height),0,0,Math.PI*2)}else if(s.type==='polygon'){for(let i=0;i<p.length;i+=2){if(i===0)x.moveTo(p[i],p[i+1]);else x.lineTo(p[i],p[i+1])}x.closePath();x.fill()}else{x.moveTo(p[0],p[1]);x.lineTo(p[2],p[3]);if(s.type==='arrow'){const a=Math.atan2(p[3]-p[1],p[2]-p[0]),h=17;x.moveTo(p[2],p[3]);x.lineTo(p[2]-h*Math.cos(a-.45),p[3]-h*Math.sin(a-.45));x.moveTo(p[2],p[3]);x.lineTo(p[2]-h*Math.cos(a+.45),p[3]-h*Math.sin(a+.45))}}x.stroke()})},[visibleShapes]);
- useEffect(()=>{redraw();const ro=new ResizeObserver(redraw);if(wrap.current)ro.observe(wrap.current);return()=>ro.disconnect()},[redraw]);
- const point=(e:React.PointerEvent)=>{const r=canvas.current!.getBoundingClientRect();return [Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]};
- const pointerDown=(e:React.PointerEvent)=>{if(tool==='select')return;e.currentTarget.setPointerCapture(e.pointerId);const p=point(e);drawing.current=true;if(tool==='polygon'){polygon.current=[...polygon.current,...p];const shape:Shape={id:uid(),type:'polygon',points:[...polygon.current],color,startTime:currentTime,endTime:currentTime+drawDuration};draftShape.current=shape;redraw();return}const shape:Shape={id:uid(),type:tool,points:tool==='player'?[...p,.035,.014]:p,color,startTime:currentTime,endTime:currentTime+drawDuration};draftShape.current=shape;redraw()};
- const pointerMove=(e:React.PointerEvent)=>{if(!drawing.current||!draftShape.current||tool==='polygon')return;const p=point(e);if(tool==='freehand')draftShape.current={...draftShape.current,points:[...draftShape.current.points,...p]};else if(tool==='player')draftShape.current={...draftShape.current,points:[draftShape.current.points[0],draftShape.current.points[1],Math.abs(p[0]-draftShape.current.points[0]),Math.abs(p[1]-draftShape.current.points[1])]};else draftShape.current={...draftShape.current,points:[draftShape.current.points[0],draftShape.current.points[1],...p]};redraw()};
- const pointerUp=()=>{if(!draftShape.current||tool==='polygon')return;drawing.current=false;setShapes(s=>[...s,draftShape.current!]);draftShape.current=null;redraw()};
- const finishPolygon=()=>{if(polygon.current.length>=6){setShapes(s=>[...s,{id:uid(),type:'polygon',points:polygon.current,color,startTime:currentTime,endTime:currentTime+drawDuration}]);}polygon.current=[];draftShape.current=null;redraw()};
- const undo=()=>{if(polygon.current.length){polygon.current=polygon.current.slice(0,-2);draftShape.current={id:'draft',type:'polygon',points:polygon.current,color,startTime:currentTime,endTime:currentTime+drawDuration};redraw()}else setShapes(s=>s.slice(0,-1))};
- const saveClip=()=>{const a=draft.in,b=draft.out;if(b<=a){notify('Le point Out doit être après le point In.');return}const c={id:uid(),title:draft.title.trim()||'Séquence '+(clips.length+1),startTime:a,endTime:b,tag:draft.tag,notes:draft.notes};setClips(s=>[...s,c].sort((x,y)=>x.startTime-y.startTime));setActiveClip(c.id);setShowNew(false);notify('Séquence ajoutée à la playlist.')};
- const markIn=()=>setDraft(d=>({...d,in:Math.round(currentTime*10)/10,out:Math.round((currentTime+5)*10)/10}));
- const markOut=()=>setDraft(d=>({...d,out:Math.round(currentTime*10)/10}));
- const filtered=clips.filter(c=>filter==='Tous'||c.tag===filter);
- const exportJSON=()=>{const data:Session={videoUrl:url,videoId,title,clips,shapes};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tactical-analysis.json';a.click();URL.revokeObjectURL(a.href);notify('Session exportée en JSON.')};
- const importJSON=(e:React.ChangeEvent<HTMLInputElement>)=>{const f=e.target.files?.[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(String(rd.result)) as Session;setUrl(d.videoUrl||'');setVideoId(d.videoId||'');setTitle(d.title||'Analyse vidéo');setClips(d.clips||[]);setShapes(d.shapes||[]);setLoaded(!!d.videoId);notify('Session importée.')}catch{notify('Fichier JSON invalide.')}};rd.readAsText(f);e.target.value=''};
- const full=()=>{if(wrap.current){if(!document.fullscreenElement)wrap.current.requestFullscreen?.();else document.exitFullscreen?.()}};
- useEffect(()=>{const key=(e:KeyboardEvent)=>{const el=e.target as HTMLElement;if(['INPUT','TEXTAREA','SELECT'].includes(el.tagName))return;const mod=e.metaKey||e.ctrlKey;if(mod&&e.key.toLowerCase()==='z'){e.preventDefault();undo();return}if(e.code==='Space'){e.preventDefault();playPause()}else if(e.key.toLowerCase()==='i'){e.preventDefault();markIn()}else if(e.key.toLowerCase()==='o'){e.preventDefault();markOut()}else if(e.key.toLowerCase()==='d'){e.preventDefault();setTool(t=>t==='select'?'arrow':'select');if(!playing)command('pauseVideo')}else if(e.key==='ArrowLeft'){e.preventDefault();seek(currentTime+(e.shiftKey?-.1:-2))}else if(e.key==='ArrowRight'){e.preventDefault();seek(currentTime+(e.shiftKey?.1:2))}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[currentTime,playing]);
- const removeClip=(id:string)=>{setClips(s=>s.filter(c=>c.id!==id));if(activeClip===id)setActiveClip(null)};
- return <div className="app-shell">
-  <header className="topbar"><div className="brand"><div className="brand-mark"><Activity size={21}/></div><div><b>TACTICAL <span>VIDEO</span></b><small>ANALYST STUDIO</small></div></div><div className="top-actions"><span className="beta-pill">BÊTA · 0.1</span><button className="icon-btn" title="Importer une session"><label><Upload size={17}/><input type="file" accept=".json,application/json" onChange={importJSON} hidden/></label></button><button className="icon-btn" title="Exporter JSON" onClick={exportJSON}><Download size={17}/></button><button className="primary-btn" onClick={exportJSON}><Save size={16}/> Enregistrer</button></div></header>
-  <main className="workspace">
-   <section className="main-column">
-    <div className="page-heading"><div><div className="eyebrow">ESPACE D'ANALYSE</div><h1>{title}</h1><p>Découpe les temps forts. Dessine les intentions. Partage la lecture du jeu.</p></div><button className="soft-btn" onClick={()=>setShowNew(true)}><Plus size={16}/> Nouvelle séquence</button></div>
-    {!loaded?<div className="empty-player"><div className="empty-icon"><Video size={30}/></div><h2>Charge une vidéo YouTube</h2><p>Replay public ou non répertorié, match en direct avec DVR activé.</p><div className="url-entry"><Video size={18}/><input value={url} onChange={e=>setUrl(e.target.value)} onKeyDown={e=>e.key==='Enter'&&loadVideo()} placeholder="Colle l'URL YouTube ou l'identifiant vidéo…"/><button className="primary-btn" onClick={loadVideo}>Charger <ArrowRight size={16}/></button></div><div className="supported">youtube.com/watch · youtu.be · youtube.com/live · Shorts · ID vidéo</div></div>
-    :<><div className="video-card"><div className="video-head"><div className="video-label"><span className="live-dot"/><span>LECTEUR VIDÉO</span><span className="muted">/</span><span className="muted">{videoId}</span></div><div className="video-head-actions"><button className="tiny-btn" onClick={()=>setTitle(prompt('Nom du match',title)||title)}><Pencil size={14}/> Renommer</button><button className="tiny-btn" onClick={full}><Maximize size={14}/> Plein écran</button></div></div><div className="video-stage" ref={wrap}><div ref={host} className="youtube-host"/><canvas ref={canvas} className={`drawing-layer ${tool==='select'?'pass-through':'drawing-active'}`} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerUp}/>{tool==='polygon'&&<button className="finish-polygon" onClick={finishPolygon}><Check size={14}/> Fermer la zone</button>}</div>
-     <div className="transport"><button className="transport-btn" onClick={()=>seek(currentTime-5)}><ArrowLeft size={17}/><small>5s</small></button><button className="play-btn" onClick={playPause}>{playing?<Pause size={19}/>:<Play size={19} fill="currentColor"/>}</button><button className="transport-btn" onClick={()=>seek(currentTime+5)}><small>5s</small><ArrowRight size={17}/></button><div className="timecode">{fmt(currentTime)} <span>/ {fmt(duration)}</span></div><div className="speed-control"><Gauge size={15}/><select value={speed} onChange={e=>{const n=Number(e.target.value);setSpeed(n);command('setPlaybackRate',[n])}}>{[.25,.5,.75,1,1.5,2].map(n=><option key={n} value={n}>{n}×</option>)}</select></div><button className={`transport-btn ${loop?'active':''}`} onClick={()=>setLoop(!loop)} title="Boucle séquence"><RotateCcw size={16}/></button><button className="transport-btn" onClick={()=>seek(currentTime+1/30)} title="Image suivante"><ArrowRight size={16}/><small>1f</small></button></div>
-     <div className="timeline"><div className="timeline-track" onClick={e=>{const r=e.currentTarget.getBoundingClientRect();seek(((e.clientX-r.left)/r.width)*duration)}}><div className="timeline-progress" style={{width:duration?currentTime/duration*100+'%':'0%'}}/>{clips.map(c=><button key={c.id} className={`clip-marker ${activeClip===c.id?'selected':''}`} style={{left:duration?c.startTime/duration*100+'%':'0%',width:duration?Math.max(.5,(c.endTime-c.startTime)/duration*100)+'%':'1%'}} title={c.title} onClick={e=>{e.stopPropagation();setActiveClip(c.id);seek(c.startTime)}}/>)}<div className="playhead" style={{left:duration?currentTime/duration*100+'%':'0%'}}/></div><div className="timeline-labels"><span>00:00</span><span>REPÈRES DE SÉQUENCES</span><span>{fmt(duration)}</span></div></div>
+// ============================================================================
+// 1. CONSTANTES & CONFIGURATION
+// ============================================================================
+
+const COLORS = [
+  { hex: '#facc15', name: 'Jaune tactique' },
+  { hex: '#ef4444', name: 'Rouge alerte' },
+  { hex: '#3b82f6', name: 'Bleu équipe' },
+  { hex: '#22c55e', name: 'Vert espace' },
+  { hex: '#ffffff', name: 'Blanc pur' },
+];
+
+const PLAYBACK_RATES = [0.25, 0.5, 0.75, 1, 1.5, 2];
+
+const PRESET_TAGS = [
+  'Transition offensive',
+  'Pressing haut',
+  'Bloc défensif',
+  'Coup de pied arrêté',
+  'Occasion / But',
+  'Sortie de balle',
+];
+
+const DEMO_VIDEOS = [
+  {
+    label: 'Analyse Tactique Football',
+    id: 'M7lc1UVf-VE',
+  },
+  {
+    label: 'Match & Mouvements Collectifs',
+    id: 'aqz-KE-bpKQ',
+  },
+];
+
+// ============================================================================
+// 2. FONCTIONS UTILITAIRES
+// ============================================================================
+
+/**
+ * Extrait l'identifiant YouTube (11 caractères) depuis n'importe quel format d'URL
+ * (watch, youtu.be, live, shorts, embed) ou directement depuis l'ID.
+ */
+function extractYouTubeId(input) {
+  if (!input) return null;
+  const trimmed = input.trim();
+  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+  const regExp =
+    /(?:youtube\.com\/(?:watch\?v=|embed\/|v\/|live\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+  const match = trimmed.match(regExp);
+  return match ? match[1] : null;
+}
+
+/**
+ * Extrait également les paramètres temporels (?t= ou ?start= / &end=) d'une URL YouTube
+ */
+function extractYouTubeParams(input) {
+  const id = extractYouTubeId(input);
+  if (!id) return null;
+  let start = null;
+  let end = null;
+  try {
+    const urlObj = new URL(input.startsWith('http') ? input.trim() : `https://youtu.be/${input.trim()}`);
+    const tParam = urlObj.searchParams.get('t') || urlObj.searchParams.get('start');
+    const endParam = urlObj.searchParams.get('end');
+    if (tParam) start = parseInt(tParam.replace('s', ''), 10) || 0;
+    if (endParam) end = parseInt(endParam.replace('s', ''), 10) || null;
+  } catch {
+    // Ignorer si ce n'est pas une URL complète
+  }
+  return { id, start, end };
+}
+
+/**
+ * Formate un temps en secondes vers MM:SS.d
+ */
+function formatTime(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return '00:00.0';
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  const tenths = Math.floor((seconds % 1) * 10);
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
+}
+
+/**
+ * Convertit une couleur hexadécimale en RGBA pour les remplissages translucides
+ */
+function hexToRgba(hex, alpha) {
+  const clean = hex.replace('#', '');
+  const bigint = parseInt(clean, 16);
+  const r = (bigint >> 16) & 255;
+  const g = (bigint >> 8) & 255;
+  const b = bigint & 255;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+// ============================================================================
+// 3. COMPOSANT PRINCIPAL
+// ============================================================================
+
+export default function App() {
+  // --- État Lecteur YouTube ---
+  const [urlInput, setUrlInput] = useState('');
+  const [videoId, setVideoId] = useState('M7lc1UVf-VE');
+  const [ytReady, setYtReady] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [playerError, setPlayerError] = useState(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [toastMessage, setToastMessage] = useState(null);
+
+  // --- État Séquençage & Playlist ---
+  const [sequences, setSequences] = useState([
+    {
+      id: 'seq-demo-1',
+      title: 'Séquence d’ouverture & placement',
+      startTime: 2.0,
+      endTime: 9.5,
+      tag: 'Sortie de balle',
+    },
+  ]);
+  const [activeSequenceId, setActiveSequenceId] = useState(null);
+  const [isLooping, setIsLooping] = useState(true);
+  const [isPlaylistMode, setIsPlaylistMode] = useState(false);
+  const [filterTag, setFilterTag] = useState('ALL');
+
+  const [draftIn, setDraftIn] = useState(null);
+  const [draftOut, setDraftOut] = useState(null);
+  const [seqTitle, setSeqTitle] = useState('');
+  const [seqTag, setSeqTag] = useState(PRESET_TAGS[0]);
+  const [clipModalSeq, setClipModalSeq] = useState(null);
+
+  // --- État Capture Vidéo (Screen Recording de l'extrait + dessins) ---
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingSeqId, setRecordingSeqId] = useState(null);
+  const mediaRecorderRef = useRef(null);
+  const recordedChunksRef = useRef([]);
+  const captureStreamRef = useRef(null);
+
+  // --- État Télestration (Canvas Tactique) ---
+  const [isDrawMode, setIsDrawMode] = useState(false);
+  const [activeTool, setActiveTool] = useState('arrow'); // 'arrow' | 'freehand' | 'player' | 'polygon'
+  const [activeColor, setActiveColor] = useState(COLORS[0].hex);
+  const [annotationDuration, setAnnotationDuration] = useState(3.5);
+  const [annotations, setAnnotations] = useState([]);
+  const [draftShape, setDraftShape] = useState(null);
+  const [polyPoints, setPolyPoints] = useState([]);
+
+  // --- Références DOM & API ---
+  const playerRef = useRef(null);
+  const ytContainerRef = useRef(null);
+  const stageWrapperRef = useRef(null);
+  const canvasRef = useRef(null);
+  const fullscreenWrapperRef = useRef(null);
+  const fileInputRef = useRef(null);
+
+  // Notification éphémère non-bloquante
+  const showToast = useCallback((msg) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage((prev) => (prev === msg ? null : prev));
+    }, 3000);
+  }, []);
+
+  // ==========================================================================
+  // 4. INITIALISATION DE L'API YOUTUBE IFRAME
+  // ==========================================================================
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const createPlayer = () => {
+      if (!isMounted || !ytContainerRef.current) return;
+
+      if (playerRef.current && typeof playerRef.current.destroy === 'function') {
+        playerRef.current.destroy();
+      }
+
+      playerRef.current = new window.YT.Player(ytContainerRef.current, {
+        videoId,
+        width: '100%',
+        height: '100%',
+        playerVars: {
+          modestbranding: 1,
+          rel: 0,
+          playsinline: 1,
+          enablejsapi: 1,
+          origin: window.location.origin,
+        },
+        events: {
+          onReady: (event) => {
+            if (!isMounted) return;
+            setYtReady(true);
+            setPlayerError(null);
+            setDuration(event.target.getDuration() || 0);
+            event.target.setPlaybackRate(playbackRate);
+          },
+          onStateChange: (event) => {
+            if (!isMounted) return;
+            // 1 = PLAYING, 2 = PAUSED, 0 = ENDED
+            setIsPlaying(event.data === 1);
+            if (event.data === 1 && playerRef.current?.getDuration) {
+              setDuration(playerRef.current.getDuration());
+            }
+          },
+          onError: (event) => {
+            if (!isMounted) return;
+            const code = event.data;
+            if (code === 101 || code === 150) {
+              setPlayerError(
+                'Lecture bloquée : le propriétaire de cette vidéo YouTube interdit l’intégration externe.'
+              );
+            } else {
+              setPlayerError(
+                'Impossible de charger cette vidéo. Vérifiez le lien ou votre connexion.'
+              );
+            }
+          },
+        },
+      });
+    };
+
+    if (window.YT && window.YT.Player) {
+      createPlayer();
+    } else {
+      const existingScript = document.querySelector(
+        'script[src="https://www.youtube.com/iframe_api"]'
+      );
+      if (!existingScript) {
+        const tag = document.createElement('script');
+        tag.src = 'https://www.youtube.com/iframe_api';
+        document.body.appendChild(tag);
+      }
+      const prevCallback = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => {
+        if (prevCallback) prevCallback();
+        createPlayer();
+      };
+    }
+
+    return () => {
+      isMounted = false;
+    };
+  }, [videoId]);
+
+  // ==========================================================================
+  // 5. BOUCLE DE SYNCHRONISATION (60 FPS) : TIMECODE, BOUCLE & PLAYLIST
+  // ==========================================================================
+
+  useEffect(() => {
+    let frameId;
+
+    const syncLoop = () => {
+      const p = playerRef.current;
+      if (p && typeof p.getCurrentTime === 'function') {
+        const time = p.getCurrentTime();
+        setCurrentTime(time);
+
+        if (activeSequenceId) {
+          const seqIndex = sequences.findIndex((s) => s.id === activeSequenceId);
+          const seq = sequences[seqIndex];
+
+          if (seq && time >= seq.endTime) {
+            // Arrêt automatique de la capture vidéo à la fin de l'extrait
+            if (isRecording && recordingSeqId === seq.id) {
+              stopVideoCapture();
+              p.pauseVideo();
+            } else if (isPlaylistMode) {
+              const nextSeq = sequences[seqIndex + 1];
+              if (nextSeq) {
+                setActiveSequenceId(nextSeq.id);
+                p.seekTo(nextSeq.startTime, true);
+              } else if (isLooping && sequences.length > 0) {
+                setActiveSequenceId(sequences[0].id);
+                p.seekTo(sequences[0].startTime, true);
+              } else {
+                p.pauseVideo();
+                setIsPlaylistMode(false);
+              }
+            } else if (isLooping) {
+              p.seekTo(seq.startTime, true);
+            }
+          }
+        }
+      }
+      frameId = requestAnimationFrame(syncLoop);
+    };
+
+    frameId = requestAnimationFrame(syncLoop);
+    return () => cancelAnimationFrame(frameId);
+  }, [activeSequenceId, isLooping, isPlaylistMode, sequences, isRecording, recordingSeqId]);
+
+  // ==========================================================================
+  // 6. MOTEUR DE RENDU CANVAS HTML5 (TÉLESTRATION RESPONSIVE)
+  // ==========================================================================
+
+  const drawShapeOnContext = useCallback((ctx, shape, w, h, isDraft = false) => {
+    ctx.save();
+    ctx.strokeStyle = shape.color;
+    ctx.fillStyle = shape.color;
+    ctx.lineWidth = Math.max(3, w * 0.0045);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    if (isDraft) {
+      ctx.setLineDash([8, 6]);
+    }
+
+    if (shape.type === 'arrow') {
+      const [nx1, ny1, nx2, ny2] = shape.points;
+      const x1 = nx1 * w;
+      const y1 = ny1 * h;
+      const x2 = nx2 * w;
+      const y2 = ny2 * h;
+
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      const headLen = Math.max(14, w * 0.018);
+
+      // Ligne principale (arrêtée légèrement avant la pointe)
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2 - headLen * 0.7 * Math.cos(angle), y2 - headLen * 0.7 * Math.sin(angle));
+      ctx.stroke();
+
+      // Pointe de flèche pleine
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(
+        x2 - headLen * Math.cos(angle - Math.PI / 6),
+        y2 - headLen * Math.sin(angle - Math.PI / 6)
+      );
+      ctx.lineTo(
+        x2 - headLen * Math.cos(angle + Math.PI / 6),
+        y2 - headLen * Math.sin(angle + Math.PI / 6)
+      );
+      ctx.closePath();
+      ctx.fill();
+    } else if (shape.type === 'freehand') {
+      const pts = shape.points;
+      if (pts.length >= 2) {
+        ctx.beginPath();
+        ctx.moveTo(pts[0] * w, pts[1] * h);
+        for (let i = 2; i < pts.length; i += 2) {
+          ctx.lineTo(pts[i] * w, pts[i + 1] * h);
+        }
+        ctx.stroke();
+      }
+    } else if (shape.type === 'player') {
+      const cx = shape.cx * w;
+      const cy = shape.cy * h;
+      const rx = shape.rx * w;
+      const ry = shape.ry * h;
+
+      // Halo lumineux au sol façon diffusion TV
+      ctx.fillStyle = hexToRgba(shape.color, 0.2);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Anneau intérieur fin
+      ctx.lineWidth = Math.max(1.5, w * 0.002);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx * 0.72, ry * 0.72, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (shape.type === 'polygon') {
+      const pts = shape.points;
+      if (pts.length >= 4) {
+        ctx.beginPath();
+        ctx.moveTo(pts[0] * w, pts[1] * h);
+        for (let i = 2; i < pts.length; i += 2) {
+          ctx.lineTo(pts[i] * w, pts[i + 1] * h);
+        }
+        if (!isDraft) {
+          ctx.closePath();
+          ctx.fillStyle = hexToRgba(shape.color, 0.25);
+          ctx.fill();
+        }
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore();
+  }, []);
+
+  // Redimensionnement automatique du canvas selon son conteneur (DevicePixelRatio inclus)
+  useEffect(() => {
+    const wrapper = stageWrapperRef.current;
+    const canvas = canvasRef.current;
+    if (!wrapper || !canvas) return;
+
+    const updateCanvasSize = () => {
+      const rect = wrapper.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+    };
+
+    updateCanvasSize();
+    const observer = new ResizeObserver(updateCanvasSize);
+    observer.observe(wrapper);
+    return () => observer.disconnect();
+  }, []);
+
+  // Redessiner le canvas à chaque changement d'état ou de timecode
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.width / dpr;
+    const h = canvas.height / dpr;
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, w, h);
+
+    // 1. Annotations validées visibles au timecode courant
+    const activeAnns = annotations.filter(
+      (ann) => currentTime >= ann.startTime && currentTime <= ann.endTime
+    );
+    activeAnns.forEach((ann) => drawShapeOnContext(ctx, ann.shape, w, h, false));
+
+    // 2. Forme en cours de glissement
+    if (draftShape) {
+      drawShapeOnContext(ctx, draftShape, w, h, true);
+    }
+
+    // 3. Polygone en cours de construction point par point
+    if (polyPoints.length > 0) {
+      drawShapeOnContext(
+        ctx,
+        { type: 'polygon', points: polyPoints, color: activeColor },
+        w,
+        h,
+        true
+      );
+      // Poignées des sommets
+      ctx.fillStyle = activeColor;
+      for (let i = 0; i < polyPoints.length; i += 2) {
+        ctx.beginPath();
+        ctx.arc(polyPoints[i] * w, polyPoints[i + 1] * h, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.restore();
+  }, [annotations, currentTime, draftShape, polyPoints, activeColor, drawShapeOnContext]);
+
+  // ==========================================================================
+  // 7. GESTION DES INTERACTIONS SOURIS / STYLETS / TACTILE (POINTER EVENTS)
+  // ==========================================================================
+
+  const getNormalizedCoords = (e) => {
+    const rect = canvasRef.current.getBoundingClientRect();
+    const nx = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    const ny = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+    return { nx, ny, aspectRatio: rect.width / rect.height };
+  };
+
+  const commitShape = (shape) => {
+    setAnnotations((prev) => [
+      ...prev,
+      {
+        id: `ann-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        startTime: currentTime,
+        endTime: currentTime + annotationDuration,
+        shape,
+      },
+    ]);
+  };
+
+  const handlePointerDown = (e) => {
+    if (!isDrawMode) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const { nx, ny } = getNormalizedCoords(e);
+
+    if (activeTool === 'polygon') {
+      setPolyPoints((prev) => [...prev, nx, ny]);
+      return;
+    }
+
+    if (activeTool === 'arrow') {
+      setDraftShape({ type: 'arrow', points: [nx, ny, nx, ny], color: activeColor });
+    } else if (activeTool === 'freehand') {
+      setDraftShape({ type: 'freehand', points: [nx, ny], color: activeColor });
+    } else if (activeTool === 'player') {
+      setDraftShape({
+        type: 'player',
+        cx: nx,
+        cy: ny,
+        rx: 0.025,
+        ry: 0.018,
+        color: activeColor,
+      });
+    }
+  };
+
+  const handlePointerMove = (e) => {
+    if (!isDrawMode || !draftShape) return;
+    const { nx, ny, aspectRatio } = getNormalizedCoords(e);
+
+    if (draftShape.type === 'arrow') {
+      setDraftShape({
+        ...draftShape,
+        points: [draftShape.points[0], draftShape.points[1], nx, ny],
+      });
+    } else if (draftShape.type === 'freehand') {
+      setDraftShape({
+        ...draftShape,
+        points: [...draftShape.points, nx, ny],
+      });
+    } else if (draftShape.type === 'player') {
+      const rx = Math.max(0.02, Math.abs(nx - draftShape.cx));
+      const ry = rx * 0.42 * aspectRatio;
+      setDraftShape({ ...draftShape, rx, ry });
+    }
+  };
+
+  const handlePointerUp = (e) => {
+    if (!isDrawMode || !draftShape) return;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    commitShape(draftShape);
+    setDraftShape(null);
+  };
+
+  const closePolygon = () => {
+    if (polyPoints.length >= 6) {
+      commitShape({ type: 'polygon', points: polyPoints, color: activeColor });
+    }
+    setPolyPoints([]);
+  };
+
+  const handleUndo = useCallback(() => {
+    if (polyPoints.length > 0) {
+      setPolyPoints((prev) => prev.slice(0, -2));
+      return;
+    }
+    setAnnotations((prev) => prev.slice(0, -1));
+  }, [polyPoints.length]);
+
+  // ==========================================================================
+  // 8. RACCOURCIS CLAVIER PROFESSIONNELS
+  // ==========================================================================
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const tag = e.target.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        handleUndo();
+      } else if (e.code === 'Space') {
+        e.preventDefault();
+        if (isDrawMode) {
+          setIsDrawMode(false);
+          playerRef.current?.playVideo();
+        } else {
+          isPlaying ? playerRef.current?.pauseVideo() : playerRef.current?.playVideo();
+        }
+      } else if (e.key.toLowerCase() === 'i') {
+        setDraftIn(currentTime);
+        showToast(`Point d'entrée fixé à ${formatTime(currentTime)}`);
+      } else if (e.key.toLowerCase() === 'o') {
+        setDraftOut(currentTime);
+        showToast(`Point de sortie fixé à ${formatTime(currentTime)}`);
+      } else if (e.key.toLowerCase() === 'd') {
+        toggleDrawMode();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        playerRef.current?.seekTo(Math.max(0, currentTime - (e.shiftKey ? 0.1 : 2)), true);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        playerRef.current?.seekTo(currentTime + (e.shiftKey ? 0.1 : 2), true);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [currentTime, handleUndo, isDrawMode, isPlaying, showToast]);
+
+  // ==========================================================================
+  // 9. ACTIONS UTILISATEUR (URL, SÉQUENCES, EXPORT/IMPORT, PLEIN ÉCRAN)
+  // ==========================================================================
+
+  const handleLoadUrl = (e) => {
+    e.preventDefault();
+    const parsed = extractYouTubeParams(urlInput);
+    if (!parsed) {
+      setPlayerError('Lien YouTube invalide. Collez une URL YouTube standard, Live ou youtu.be.');
+      return;
+    }
+    setPlayerError(null);
+    setVideoId(parsed.id);
+    setActiveSequenceId(null);
+    setIsPlaylistMode(false);
+    setDraftIn(parsed.start);
+    setDraftOut(parsed.end);
+
+    if (parsed.start !== null && parsed.end !== null && parsed.end > parsed.start) {
+      const importedSeq = {
+        id: `seq-url-${Date.now()}`,
+        title: `Extrait importé (${formatTime(parsed.start)} - ${formatTime(parsed.end)})`,
+        startTime: parsed.start,
+        endTime: parsed.end,
+        tag: PRESET_TAGS[0],
+      };
+      setSequences((prev) => [importedSeq, ...prev]);
+      setActiveSequenceId(importedSeq.id);
+      setIsLooping(true);
+      showToast('Extrait YouTube importé et prêt en boucle');
+    } else {
+      showToast('Vidéo chargée avec succès');
+    }
+  };
+
+  /**
+   * Génère les liens d'extraction directe pour un clip (Embed temporisé + lien YouTube horodaté)
+   */
+  const getClipLinks = (seq) => {
+    const startSec = Math.floor(seq.startTime);
+    const endSec = Math.ceil(seq.endTime);
+    return {
+      embedUrl: `https://www.youtube.com/embed/${videoId}?start=${startSec}&end=${endSec}&autoplay=1&rel=0`,
+      watchUrl: `https://youtu.be/${videoId}?t=${startSec}`,
+      startSec,
+      endSec,
+    };
+  };
+
+  const copyToClipboard = (text, label) => {
+    navigator.clipboard.writeText(text);
+    showToast(`${label} copié dans le presse-papiers`);
+  };
+
+  /**
+   * Arrête proprement la capture vidéo et déclenche le téléchargement du fichier
+   */
+  const stopVideoCapture = useCallback(() => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      mediaRecorderRef.current.stop();
+    }
+    if (captureStreamRef.current) {
+      captureStreamRef.current.getTracks().forEach((track) => track.stop());
+      captureStreamRef.current = null;
+    }
+    setIsRecording(false);
+    setRecordingSeqId(null);
+  }, []);
+
+  /**
+   * Démarre une capture d'écran vidéo recadrée sur le lecteur YouTube + dessins tactiques
+   * pendant la lecture exacte de la séquence sélectionnée.
+   */
+  const startSequenceVideoCapture = async (seq) => {
+    if (!navigator.mediaDevices?.getDisplayMedia) {
+      setPlayerError(
+        'Votre navigateur ne supporte pas la capture vidéo d’écran (utilisez Chrome, Edge ou Firefox).'
+      );
+      return;
+    }
+
+    try {
+      setPlayerError(null);
+      setIsDrawMode(false);
+
+      // 1. Demander la capture de l'onglet courant
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: {
+          displaySurface: 'browser',
+          frameRate: 30,
+        },
+        audio: true,
+        preferCurrentTab: true,
+      });
+
+      captureStreamRef.current = stream;
+
+      // 2. Recadrer automatiquement la capture sur le conteneur vidéo + canvas (Region Capture API)
+      const [videoTrack] = stream.getVideoTracks();
+      if (
+        videoTrack &&
+        typeof window.CropTarget !== 'undefined' &&
+        typeof videoTrack.cropTo === 'function' &&
+        stageWrapperRef.current
+      ) {
+        try {
+          const cropTarget = await window.CropTarget.fromElement(stageWrapperRef.current);
+          await videoTrack.cropTo(cropTarget);
+        } catch {
+          // Si le recadrage n'est pas disponible, l'onglet complet reste capturé
+        }
+      }
+
+      // 3. Choisir le meilleur format vidéo supporté (MP4 natif si dispo, sinon WebM)
+      const mimeTypes = [
+        'video/mp4;codecs=avc1,mp4a.40.2',
+        'video/mp4',
+        'video/webm;codecs=vp9,opus',
+        'video/webm',
+      ];
+      const supportedMime = mimeTypes.find((type) => MediaRecorder.isTypeSupported(type)) || '';
+      const fileExtension = supportedMime.includes('mp4') ? 'mp4' : 'webm';
+
+      recordedChunksRef.current = [];
+      const recorder = new MediaRecorder(
+        stream,
+        supportedMime ? { mimeType: supportedMime } : undefined
+      );
+      mediaRecorderRef.current = recorder;
+
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          recordedChunksRef.current.push(event.data);
+        }
+      };
+
+      recorder.onstop = () => {
+        const blob = new Blob(recordedChunksRef.current, {
+          type: supportedMime || 'video/webm',
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const safeTitle = seq.title
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/gi, '-')
+          .replace(/(^-|-$)/g, '');
+        a.href = url;
+        a.download = `extrait-${safeTitle || 'sequence'}.${fileExtension}`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`Capture vidéo téléchargée (.${fileExtension})`);
+      };
+
+      // Arrêt si l'utilisateur coupe le partage depuis la barre native du navigateur
+      videoTrack.onended = () => {
+        stopVideoCapture();
+      };
+
+      // 4. Positionner la vidéo au début de la séquence et lancer l'enregistrement
+      setActiveSequenceId(seq.id);
+      setIsPlaylistMode(false);
+      setIsLooping(false);
+      setRecordingSeqId(seq.id);
+      setIsRecording(true);
+
+      if (playerRef.current) {
+        playerRef.current.seekTo(seq.startTime, true);
+        playerRef.current.playVideo();
+      }
+
+      recorder.start(250);
+      showToast('Enregistrement en cours jusqu’à la fin de la séquence...');
+    } catch (err) {
+      if (err?.name !== 'NotAllowedError') {
+        setPlayerError('Impossible de démarrer la capture vidéo de la séquence.');
+      }
+      setIsRecording(false);
+      setRecordingSeqId(null);
+    }
+  };
+
+  const toggleDrawMode = () => {
+    if (!isDrawMode && playerRef.current) {
+      playerRef.current.pauseVideo();
+      setCurrentTime(playerRef.current.getCurrentTime());
+    }
+    setDraftShape(null);
+    setPolyPoints([]);
+    setIsDrawMode((prev) => !prev);
+  };
+
+  const toggleFullscreen = () => {
+    if (!fullscreenWrapperRef.current) return;
+    if (!document.fullscreenElement) {
+      fullscreenWrapperRef.current.requestFullscreen().then(() => setIsFullscreen(true));
+    } else {
+      document.exitFullscreen().then(() => setIsFullscreen(false));
+    }
+  };
+
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const handleAddSequence = (e) => {
+    e.preventDefault();
+    if (draftIn === null || draftOut === null || draftOut <= draftIn) return;
+
+    const newSeq = {
+      id: `seq-${Date.now()}`,
+      title: seqTitle.trim() || `Action #${sequences.length + 1}`,
+      startTime: draftIn,
+      endTime: draftOut,
+      tag: seqTag,
+    };
+
+    setSequences((prev) => [...prev, newSeq].sort((a, b) => a.startTime - b.startTime));
+    setDraftIn(null);
+    setDraftOut(null);
+    setSeqTitle('');
+    showToast('Séquence ajoutée à la playlist');
+  };
+
+  const playSequence = (seq, playlist = false) => {
+    setActiveSequenceId(seq.id);
+    setIsPlaylistMode(playlist);
+    setIsLooping(true);
+    setIsDrawMode(false);
+    if (playerRef.current) {
+      playerRef.current.seekTo(seq.startTime, true);
+      playerRef.current.playVideo();
+    }
+  };
+
+  const handleExportSession = () => {
+    const payload = {
+      version: '1.0',
+      exportedAt: new Date().toISOString(),
+      videoId,
+      sequences,
+      annotations,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `analyse-tactique-${videoId}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Analyse exportée en JSON');
+  };
+
+  const handleImportSession = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const data = JSON.parse(evt.target.result);
+        if (data.videoId) setVideoId(data.videoId);
+        if (Array.isArray(data.sequences)) setSequences(data.sequences);
+        if (Array.isArray(data.annotations)) setAnnotations(data.annotations);
+        setActiveSequenceId(null);
+        showToast('Session d’analyse importée');
+      } catch {
+        setPlayerError('Le fichier JSON sélectionné est invalide.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const filteredSequences =
+    filterTag === 'ALL' ? sequences : sequences.filter((s) => s.tag === filterTag);
+
+  // ==========================================================================
+  // 10. RENDU DE L'INTERFACE
+  // ==========================================================================
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-blue-600 selection:text-white">
+      {/* Notification Toast */}
+      {toastMessage && (
+        <div className="fixed bottom-5 right-5 z-50 bg-slate-900 border border-blue-500/60 text-slate-100 px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2 text-sm animate-fade-in">
+          <Sparkles className="w-4 h-4 text-blue-400 shrink-0" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
+
+      {/* MODALE D'EXTRACTION & PARTAGE DE CLIP YOUTUBE */}
+      {clipModalSeq && (() => {
+        const links = getClipLinks(clipModalSeq);
+        return (
+          <div
+            onClick={() => setClipModalSeq(null)}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl flex flex-col gap-4"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-950 text-blue-300 border border-blue-800/60">
+                    Extraction d’extrait YouTube
+                  </span>
+                  <h3 className="text-base font-bold text-white mt-1.5">{clipModalSeq.title}</h3>
+                  <p className="text-xs font-mono text-slate-400 mt-0.5">
+                    Segment : {formatTime(clipModalSeq.startTime)} → {formatTime(clipModalSeq.endTime)} ({(clipModalSeq.endTime - clipModalSeq.startTime).toFixed(1)}s)
+                  </p>
+                </div>
+                <button
+                  onClick={() => setClipModalSeq(null)}
+                  className="text-xs text-slate-400 hover:text-white px-2 py-1 rounded bg-slate-800 cursor-pointer"
+                >
+                  Fermer
+                </button>
+              </div>
+
+              {/* Lien d'extrait isolé (Start -> End) */}
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-slate-300">
+                  Lien direct de l’extrait isolé (début {links.startSec}s → fin {links.endSec}s)
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    readOnly
+                    value={links.embedUrl}
+                    className="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-300 focus:outline-none"
+                  />
+                  <button
+                    onClick={() => copyToClipboard(links.embedUrl, 'Lien de l’extrait isolé')}
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white cursor-pointer shrink-0"
+                  >
+                    <Copy className="w-3.5 h-3.5" /> Copier
+                  </button>
+                  <a
+                    href={links.embedUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Ouvrir l'extrait dans un nouvel onglet"
+                    className="flex items-center justify-center px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                  </a>
+                </div>
+              </div>
+
+              {/* Lien YouTube horodaté classique */}
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-slate-300">
+                  Lien YouTube horodaté (démarrage à {links.startSec}s)
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    readOnly
+                    value={links.watchUrl}
+                    className="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-300 focus:outline-none"
+                  />
+                  <button
+                    onClick={() => copyToClipboard(links.watchUrl, 'Lien YouTube horodaté')}
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 cursor-pointer shrink-0"
+                  >
+                    <Copy className="w-3.5 h-3.5" /> Copier
+                  </button>
+                </div>
+              </div>
+
+              <p className="text-[11px] text-slate-500 bg-slate-950/80 border border-slate-800/80 rounded-lg p-2.5 leading-relaxed">
+                Astuce : Vous pouvez coller directement un lien contenant <code className="text-slate-300">?start=...&amp;end=...</code> dans la barre du haut pour recharger automatiquement cet extrait dans le studio.
+              </p>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* BARRE SUPÉRIEURE : IMPORT URL & EXPORT SESSION */}
+      <header className="bg-slate-900/90 backdrop-blur border-b border-slate-800 px-4 py-3 sticky top-0 z-30">
+        <div className="max-w-[1600px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          {/* Logo & Titre */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-blue-600 to-emerald-500 flex items-center justify-center shadow-lg shadow-blue-950">
+                <Layers className="w-5 h-5 text-white" />
+              </div>
+              <div>
+                <h1 className="text-base font-bold tracking-tight text-white leading-tight">
+                  TactikLab <span className="text-blue-400 font-medium">Studio</span>
+                </h1>
+                <p className="text-[11px] text-slate-400">
+                  Séquençage YouTube / Live & Télestration Sportive
+                </p>
+              </div>
+            </div>
+
+            {/* Boutons Export/Import sur mobile */}
+            <div className="flex lg:hidden items-center gap-1.5">
+              <button
+                onClick={handleExportSession}
+                title="Exporter l'analyse (JSON)"
+                className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300"
+              >
+                <Download className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                title="Importer une analyse (JSON)"
+                className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300"
+              >
+                <Upload className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Barre de saisie URL YouTube + Démos */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 max-w-2xl">
+            <form onSubmit={handleLoadUrl} className="flex flex-1 gap-2">
+              <div className="relative flex-1">
+                <LinkIcon className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={urlInput}
+                  onChange={(e) => setUrlInput(e.target.value)}
+                  placeholder="Collez un lien YouTube ou Live (ex: https://youtu.be/...)"
+                  className="w-full bg-slate-950 border border-slate-700 rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition"
+                />
+              </div>
+              <button
+                type="submit"
+                className="bg-blue-600 hover:bg-blue-500 active:scale-[0.99] px-4 py-2 rounded-lg text-sm font-semibold text-white transition cursor-pointer shrink-0"
+              >
+                Charger
+              </button>
+            </form>
+
+            {/* Sélecteur rapide de démo */}
+            <div className="flex items-center gap-1.5">
+              {DEMO_VIDEOS.map((demo, i) => (
+                <button
+                  key={demo.id}
+                  type="button"
+                  onClick={() => {
+                    setVideoId(demo.id);
+                    setUrlInput(`https://youtu.be/${demo.id}`);
+                    setPlayerError(null);
+                    showToast(`Démo ${i + 1} chargée`);
+                  }}
+                  className="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 transition cursor-pointer whitespace-nowrap"
+                >
+                  Démo {i + 1}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Export / Import Desktop */}
+          <div className="hidden lg:flex items-center gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json"
+              onChange={handleImportSession}
+              className="hidden"
+            />
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5" /> Importer
+            </button>
+            <button
+              onClick={handleExportSession}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" /> Exporter JSON
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Alerte d'erreur éventuelle */}
+      {playerError && (
+        <div className="max-w-[1600px] w-full mx-auto px-4 pt-4">
+          <div className="bg-red-950/80 border border-red-700/80 text-red-200 px-4 py-3 rounded-xl flex items-center justify-between gap-3 text-sm">
+            <div className="flex items-center gap-2.5">
+              <AlertCircle className="w-5 h-5 text-red-400 shrink-0" />
+              <span>{playerError}</span>
+            </div>
+            <button
+              onClick={() => setPlayerError(null)}
+              className="text-xs underline text-red-300 hover:text-white cursor-pointer"
+            >
+              Fermer
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* CONTENU PRINCIPAL */}
+      <main className="flex-1 max-w-[1600px] w-full mx-auto p-4 grid grid-cols-1 xl:grid-cols-12 gap-5">
+        {/* ==================================================================
+            COLONNE GAUCHE (8 cols) : LECTEUR VIDÉO + CANVAS TACTIQUE
+           ================================================================== */}
+        <section className="xl:col-span-8 flex flex-col gap-4">
+          <div
+            ref={fullscreenWrapperRef}
+            className={`flex flex-col bg-slate-900 border border-slate-800 overflow-hidden shadow-xl ${
+              isFullscreen ? 'w-screen h-screen rounded-none' : 'rounded-2xl'
+            }`}
+          >
+            {/* BARRE D'OUTILS DE TÉLESTRATION */}
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 bg-slate-900 border-b border-slate-800">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <button
+                  onClick={toggleDrawMode}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
+                    isDrawMode
+                      ? 'bg-amber-400 text-slate-950 shadow-md shadow-amber-500/20'
+                      : 'bg-blue-600 hover:bg-blue-500 text-white'
+                  }`}
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  {isDrawMode ? 'Terminer dessin (D)' : 'Annoter l’action (D)'}
+                </button>
+
+                {isDrawMode && (
+                  <>
+                    <div className="h-5 w-px bg-slate-700 mx-0.5 hidden sm:block" />
+
+                    {/* Outils géométriques */}
+                    {[
+                      { id: 'arrow', label: 'Flèche' },
+                      { id: 'freehand', label: 'Crayon' },
+                      { id: 'player', label: 'Joueur' },
+                      { id: 'polygon', label: 'Zone' },
+                    ].map((tool) => (
+                      <button
+                        key={tool.id}
+                        onClick={() => {
+                          setPolyPoints([]);
+                          setActiveTool(tool.id);
+                        }}
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
+                          activeTool === tool.id
+                            ? 'bg-slate-700 text-white ring-1 ring-amber-400'
+                            : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                        }`}
+                      >
+                        {tool.label}
+                      </button>
+                    ))}
+
+                    {/* Bouton validation polygone */}
+                    {activeTool === 'polygon' && polyPoints.length >= 6 && (
+                      <button
+                        onClick={closePolygon}
+                        className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
+                      >
+                        <Check className="w-3.5 h-3.5" /> Fermer zone
+                      </button>
+                    )}
+
+                    {/* Palette couleurs */}
+                    <div className="flex items-center gap-1.5 px-2 py-1 bg-slate-950 rounded-lg border border-slate-800">
+                      {COLORS.map((c) => (
+                        <button
+                          key={c.hex}
+                          onClick={() => setActiveColor(c.hex)}
+                          title={c.name}
+                          style={{ backgroundColor: c.hex }}
+                          className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full transition cursor-pointer ${
+                            activeColor === c.hex
+                              ? 'scale-115 ring-2 ring-white ring-offset-1 ring-offset-slate-950'
+                              : 'opacity-80 hover:opacity-100'
+                          }`}
+                        />
+                      ))}
+                    </div>
+
+                    {/* Durée d'affichage du schéma */}
+                    <div className="hidden md:flex items-center gap-1 bg-slate-950 px-2 py-1 rounded-lg border border-slate-800 text-xs text-slate-300">
+                      <Clock className="w-3 h-3 text-slate-400" />
+                      <select
+                        value={annotationDuration}
+                        onChange={(e) => setAnnotationDuration(Number(e.target.value))}
+                        className="bg-transparent focus:outline-none text-xs cursor-pointer"
+                        title="Durée d'affichage du schéma"
+                      >
+                        <option value={2} className="bg-slate-900">2s</option>
+                        <option value={3.5} className="bg-slate-900">3.5s</option>
+                        <option value={5} className="bg-slate-900">5s</option>
+                        <option value={8} className="bg-slate-900">8s</option>
+                      </select>
+                    </div>
+
+                    {/* Annuler */}
+                    <button
+                      onClick={handleUndo}
+                      disabled={annotations.length === 0 && polyPoints.length === 0}
+                      title="Annuler (Ctrl+Z)"
+                      className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 cursor-pointer"
+                    >
+                      <Undo2 className="w-4 h-4" />
+                    </button>
+                  </>
+                )}
+              </div>
+
+              {/* Timecode & Plein Écran */}
+              <div className="flex items-center gap-2 ml-auto">
+                <span className="font-mono text-xs sm:text-sm bg-slate-950 px-2.5 py-1 rounded-lg text-amber-400 border border-slate-800">
+                  {formatTime(currentTime)}
+                </span>
+                <button
+                  onClick={toggleFullscreen}
+                  title="Plein écran unifié (Vidéo + Dessins)"
+                  className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
+                >
+                  {isFullscreen ? (
+                    <Minimize className="w-4 h-4" />
+                  ) : (
+                    <Maximize className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* ZONE VIDÉO + OVERLAY CANVAS */}
+            <div
+              ref={stageWrapperRef}
+              className={`relative w-full bg-black select-none overflow-hidden ${
+                isFullscreen ? 'flex-1' : 'aspect-video'
+              }`}
+            >
+              {/* Couche 1 : Lecteur YouTube */}
+              <div className="absolute inset-0 z-10">
+                <div ref={ytContainerRef} className="w-full h-full" />
+              </div>
+
+              {/* Couche 2 : Canvas Tactique Superposé */}
+              <canvas
+                ref={canvasRef}
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+                onDoubleClick={activeTool === 'polygon' ? closePolygon : undefined}
+                className={`absolute inset-0 z-20 w-full h-full touch-none ${
+                  isDrawMode ? 'pointer-events-auto cursor-crosshair' : 'pointer-events-none'
+                }`}
+              />
+
+              {/* Indicateur visuel discret en mode dessin */}
+              {isDrawMode && (
+                <div className="absolute top-3 left-3 z-30 pointer-events-none bg-amber-400/95 text-slate-950 text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md shadow">
+                  Mode Télestration •{' '}
+                  {activeTool === 'polygon'
+                    ? 'Cliquez pour placer les sommets (Double-clic pour fermer)'
+                    : 'Maintenez et glissez sur la vidéo'}
+                </div>
+              )}
+
+              {/* Indicateur d'enregistrement vidéo en cours */}
+              {isRecording && (
+                <div className="absolute top-3 right-3 z-30 flex items-center gap-2 bg-red-600/95 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-lg">
+                  <span className="w-2.5 h-2.5 rounded-full bg-white animate-pulse" />
+                  <span>Capture vidéo en cours...</span>
+                  <button
+                    onClick={stopVideoCapture}
+                    className="ml-1 flex items-center gap-1 bg-slate-950/60 hover:bg-slate-950 px-2 py-0.5 rounded text-[11px] cursor-pointer"
+                  >
+                    <Square className="w-3 h-3 fill-current" /> Stop
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* BARRE DE CONTRÔLE VIDÉO & RALENTIS */}
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-slate-900 border-t border-slate-800">
+              {/* Contrôles transport */}
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <button
+                  onClick={() =>
+                    isPlaying
+                      ? playerRef.current?.pauseVideo()
+                      : playerRef.current?.playVideo()
+                  }
+                  disabled={!ytReady}
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs sm:text-sm font-semibold text-white transition cursor-pointer"
+                >
+                  {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                  {isPlaying ? 'Pause' : 'Lecture'}
+                </button>
+
+                <button
+                  onClick={() =>
+                    playerRef.current?.seekTo(Math.max(0, currentTime - 5), true)
+                  }
+                  title="Reculer de 5 secondes"
+                  className="flex items-center gap-1 px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300 cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" /> -5s
+                </button>
+
+                <button
+                  onClick={() => playerRef.current?.seekTo(currentTime + 5, true)}
+                  title="Avancer de 5 secondes"
+                  className="flex items-center gap-1 px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300 cursor-pointer"
+                >
+                  +5s <RotateCw className="w-3.5 h-3.5" />
+                </button>
+
+                <button
+                  onClick={() => {
+                    playerRef.current?.pauseVideo();
+                    playerRef.current?.seekTo(currentTime + 0.04, true);
+                  }}
+                  title="Image suivante (+1 frame)"
+                  className="hidden sm:flex items-center gap-1 px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-300 cursor-pointer"
+                >
+                  +1f
+                </button>
+              </div>
+
+              {/* Sélecteur de vitesse de lecture */}
+              <div className="flex items-center gap-1 overflow-x-auto">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400 mr-1 shrink-0" />
+                {PLAYBACK_RATES.map((rate) => (
+                  <button
+                    key={rate}
+                    onClick={() => {
+                      setPlaybackRate(rate);
+                      playerRef.current?.setPlaybackRate(rate);
+                    }}
+                    className={`px-2 py-1.5 rounded-md text-xs font-mono transition cursor-pointer ${
+                      playbackRate === rate
+                        ? 'bg-blue-600 text-white font-semibold'
+                        : 'bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700'
+                    }`}
+                  >
+                    {rate}x
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* LISTE DES SCHÉMAS TACTIQUES ENREGISTRÉS */}
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <Eye className="w-4 h-4 text-amber-400" />
+                <h2 className="text-sm font-semibold text-white">
+                  Calques tactiques sur la timeline ({annotations.length})
+                </h2>
+              </div>
+              {annotations.length > 0 && (
+                <button
+                  onClick={() => setAnnotations([])}
+                  className="text-xs text-red-400 hover:text-red-300 transition cursor-pointer"
+                >
+                  Tout effacer
+                </button>
+              )}
+            </div>
+
+            {annotations.length === 0 ? (
+              <p className="text-xs text-slate-500">
+                Cliquez sur <span className="text-slate-300 font-medium">« Annoter l’action »</span>{' '}
+                pour tracer des flèches, zones ou cercles joueurs synchronisés au timecode.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {annotations.map((ann, idx) => {
+                  const isVisibleNow =
+                    currentTime >= ann.startTime && currentTime <= ann.endTime;
+                  const typeLabels = {
+                    arrow: 'Flèche',
+                    freehand: 'Crayon',
+                    player: 'Joueur',
+                    polygon: 'Zone',
+                  };
+                  return (
+                    <div
+                      key={ann.id}
+                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs transition ${
+                        isVisibleNow
+                          ? 'bg-amber-500/15 border-amber-400/60 text-white'
+                          : 'bg-slate-950 border-slate-800 text-slate-300'
+                      }`}
+                    >
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: ann.shape.color }}
+                      />
+                      <button
+                        onClick={() => {
+                          playerRef.current?.seekTo(ann.startTime, true);
+                          playerRef.current?.pauseVideo();
+                        }}
+                        className="hover:text-amber-300 font-medium cursor-pointer"
+                      >
+                        #{idx + 1} {typeLabels[ann.shape.type]} •{' '}
+                        <span className="font-mono">{formatTime(ann.startTime)}</span>
+                      </button>
+                      <button
+                        onClick={() =>
+                          setAnnotations((prev) => prev.filter((item) => item.id !== ann.id))
+                        }
+                        className="text-slate-500 hover:text-red-400 ml-1 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* ==================================================================
+            COLONNE DROITE (4 cols) : SÉQUENÇAGE & PLAYLIST ANALYSE
+           ================================================================== */}
+        <aside className="xl:col-span-4 flex flex-col gap-4">
+          {/* FORMULAIRE DE DÉCOUPAGE (TAGGING) */}
+          <form
+            onSubmit={handleAddSequence}
+            className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3 shadow-xl"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm font-semibold text-white">
+                <Scissors className="w-4 h-4 text-emerald-400" />
+                Découper une séquence
+              </div>
+              <span className="text-[11px] text-slate-500 font-mono">Raccourcis : I / O</span>
+            </div>
+
+            {/* Boutons In / Out */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setDraftIn(currentTime)}
+                className="flex flex-col items-center justify-center bg-slate-950 hover:bg-slate-800/80 border border-slate-700/80 rounded-xl p-2.5 transition cursor-pointer"
+              >
+                <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                  Début (In)
+                </span>
+                <span className="font-mono text-base font-bold text-emerald-400 mt-0.5">
+                  {draftIn !== null ? formatTime(draftIn) : '--:--.-'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setDraftOut(currentTime)}
+                className="flex flex-col items-center justify-center bg-slate-950 hover:bg-slate-800/80 border border-slate-700/80 rounded-xl p-2.5 transition cursor-pointer"
+              >
+                <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                  Fin (Out)
+                </span>
+                <span className="font-mono text-base font-bold text-amber-400 mt-0.5">
+                  {draftOut !== null ? formatTime(draftOut) : '--:--.-'}
+                </span>
+              </button>
+            </div>
+
+            <input
+              type="text"
+              value={seqTitle}
+              onChange={(e) => setSeqTitle(e.target.value)}
+              placeholder="Nom de l'action (ex: Pressing perte de balle)"
+              className="bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+            />
+
+            <div className="flex items-center gap-2">
+              <Tag className="w-4 h-4 text-slate-400 shrink-0" />
+              <select
+                value={seqTag}
+                onChange={(e) => setSeqTag(e.target.value)}
+                className="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-blue-500 cursor-pointer"
+              >
+                {PRESET_TAGS.map((tag) => (
+                  <option key={tag} value={tag}>
+                    {tag}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              type="submit"
+              disabled={draftIn === null || draftOut === null || draftOut <= draftIn}
+              className="flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 text-white font-semibold text-sm py-2.5 rounded-xl transition cursor-pointer"
+            >
+              <Plus className="w-4 h-4" /> Enregistrer la séquence
+            </button>
+          </form>
+
+          {/* PLAYLIST DES SÉQUENCES & BOUCLE */}
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex-1 flex flex-col shadow-xl">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h2 className="text-sm font-semibold text-white">
+                Séquences ({filteredSequences.length})
+              </h2>
+
+              <div className="flex items-center gap-1.5">
+                {sequences.length > 0 && (
+                  <button
+                    onClick={() => playSequence(filteredSequences[0] || sequences[0], true)}
+                    className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
+                      isPlaylistMode
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                    }`}
+                    title="Enchaîner toutes les séquences"
+                  >
+                    <Play className="w-3 h-3" /> Tout lire
+                  </button>
+                )}
+
+                <button
+                  onClick={() => setIsLooping((prev) => !prev)}
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
+                    isLooping
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-slate-800 text-slate-400 hover:text-white'
+                  }`}
+                  title="Activer/désactiver la lecture en boucle"
+                >
+                  <Repeat className="w-3 h-3" />
+                  Boucle {isLooping ? 'ON' : 'OFF'}
+                </button>
+              </div>
+            </div>
+
+            {/* Filtre par catégorie tactique */}
+            {sequences.length > 0 && (
+              <div className="mb-3">
+                <select
+                  value={filterTag}
+                  onChange={(e) => setFilterTag(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-blue-500 cursor-pointer"
+                >
+                  <option value="ALL">Tous les thèmes tactiques ({sequences.length})</option>
+                  {PRESET_TAGS.map((tag) => (
+                    <option key={tag} value={tag}>
+                      {tag}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {/* Liste des clips */}
+            {filteredSequences.length === 0 ? (
+              <div className="flex-1 flex flex-col items-center justify-center text-center py-10 px-4 border border-dashed border-slate-800 rounded-xl">
+                <Scissors className="w-7 h-7 text-slate-600 mb-2" />
+                <p className="text-xs text-slate-400 font-medium">Aucune séquence dans cette vue</p>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Marquez un point Début (In) et Fin (Out) pendant la vidéo pour créer un extrait.
+                </p>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2.5 overflow-y-auto max-h-[460px] pr-1">
+                {filteredSequences.map((seq) => {
+                  const isActive = seq.id === activeSequenceId;
+                  return (
+                    <div
+                      key={seq.id}
+                      onClick={() => playSequence(seq, false)}
+                      className={`group p-3 rounded-xl border transition cursor-pointer ${
+                        isActive
+                          ? 'bg-blue-950/40 border-blue-500 shadow-md shadow-blue-950/30'
+                          : 'bg-slate-950 border-slate-800 hover:border-slate-700'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-800 text-blue-300 mb-1.5">
+                            {seq.tag}
+                          </span>
+                          <h3 className="text-sm font-semibold text-white truncate flex items-center gap-1">
+                            {isActive && (
+                              <ChevronRight className="w-4 h-4 text-blue-400 shrink-0" />
+                            )}
+                            {seq.title}
+                          </h3>
+                        </div>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (isRecording && recordingSeqId === seq.id) {
+                                stopVideoCapture();
+                              } else {
+                                startSequenceVideoCapture(seq);
+                              }
+                            }}
+                            title="Capturer et télécharger cet extrait en vidéo (avec dessins tactiques)"
+                            className={`p-1 rounded transition cursor-pointer ${
+                              isRecording && recordingSeqId === seq.id
+                                ? 'text-red-400 bg-red-950/60 animate-pulse'
+                                : 'text-slate-400 hover:text-emerald-400'
+                            }`}
+                          >
+                            <Video className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setClipModalSeq(seq);
+                            }}
+                            title="Extraire et partager le lien de cet extrait YouTube"
+                            className="text-slate-400 hover:text-blue-400 p-1 rounded transition cursor-pointer"
+                          >
+                            <Share2 className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSequences((prev) => prev.filter((item) => item.id !== seq.id));
+                              if (activeSequenceId === seq.id) {
+                                setActiveSequenceId(null);
+                                setIsPlaylistMode(false);
+                              }
+                            }}
+                            title="Supprimer la séquence"
+                            className="text-slate-600 hover:text-red-400 p-1 rounded transition cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between mt-2.5 pt-2 border-t border-slate-800/80 text-xs font-mono text-slate-400">
+                        <span>
+                          {formatTime(seq.startTime)} → {formatTime(seq.endTime)}
+                        </span>
+                        <span className="text-slate-300 font-semibold">
+                          {(seq.endTime - seq.startTime).toFixed(1)}s
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </aside>
+      </main>
     </div>
-    <div className="annotation-panel"><div className="panel-title"><div><span className="eyebrow">TÉLÉSTRATION</span><h3>Outils de dessin</h3></div><span className="mode-hint">{tool==='select'?'Mode lecture':'Mode dessin · vidéo en pause'}</span></div><div className="drawing-toolbar"><div className="tool-group">{([{id:'select',icon:Hand,label:'Sélection'},{id:'arrow',icon:ArrowUpRight,label:'Flèche'},{id:'freehand',icon:Pencil,label:'Crayon'},{id:'player',icon:Circle,label:'Joueur'},{id:'polygon',icon:Layers,label:'Zone'}] as const).map(t=><button key={t.id} className={`tool-btn ${tool===t.id?'chosen':''}`} onClick={()=>{setTool(t.id);if(t.id!=='select')command('pauseVideo')}} title={t.label}><t.icon size={17}/><span>{t.label}</span></button>)}</div><div className="tool-separator"/><div className="color-group">{COLORS.map(c=><button key={c.value} title={c.name} className={`color-dot ${color===c.value?'selected':''}`} style={{background:c.value}} onClick={()=>setColor(c.value)}/>)}</div><div className="duration-select"><Clock3 size={14}/><select value={drawDuration} onChange={e=>setDrawDuration(Number(e.target.value))}>{[2,3.5,5,8,12].map(n=><option key={n} value={n}>{n}s</option>)}</select></div><button className="undo-btn" onClick={undo} title="Annuler (Ctrl/Cmd+Z)"><RotateCcw size={16}/></button></div></div>
-    </>}
-    <div className="bottom-hint"><span><kbd>ESPACE</kbd> Lecture / Pause</span><span><kbd>I</kbd> In <kbd>O</kbd> Out</span><span><kbd>D</kbd> Dessin</span><span><kbd>←</kbd><kbd>→</kbd> ±2s · Shift ±0,1s</span></div>
-   </section>
-   <aside className="side-column"><div className="side-header"><div><span className="eyebrow">VOTRE ANALYSE</span><h2>Bibliothèque</h2></div><span className="count-badge">{clips.length}</span></div>
-    <div className="quick-mark"><div className="quick-title"><Scissors size={16}/> <b>Créer une séquence</b></div><div className="inout-row"><button onClick={markIn}><span>IN</span><b>{fmt(draft.in)}</b><small>Point d'entrée · I</small></button><button onClick={markOut}><span>OUT</span><b>{fmt(draft.out)}</b><small>Point de sortie · O</small></button></div><button className="add-sequence" onClick={()=>setShowNew(true)}><Plus size={16}/> Finaliser la séquence</button></div>
-    {showNew&&<div className="sequence-form"><div className="form-heading"><b>Nouvelle séquence</b><button className="icon-btn" onClick={()=>setShowNew(false)}><X size={15}/></button></div><label>Titre<input value={draft.title} onChange={e=>setDraft(d=>({...d,title:e.target.value}))} placeholder="Ex. Sortie de pressing"/></label><div className="form-times"><label>IN (s)<input type="number" step=".1" value={draft.in} onChange={e=>setDraft(d=>({...d,in:Number(e.target.value)}))}/></label><label>OUT (s)<input type="number" step=".1" value={draft.out} onChange={e=>setDraft(d=>({...d,out:Number(e.target.value)}))}/></label></div><label>Thématique<select value={draft.tag} onChange={e=>setDraft(d=>({...d,tag:e.target.value}))}>{TAGS.map(t=><option key={t}>{t}</option>)}</select></label><label>Notes<textarea value={draft.notes} onChange={e=>setDraft(d=>({...d,notes:e.target.value}))} placeholder="Consigne, observation…"/></label><button className="primary-btn full-btn" onClick={saveClip}><Check size={16}/> Ajouter à la playlist</button></div>}
-    <div className="library-tabs"><button className={tab==='sequences'?'selected':''} onClick={()=>setTab('sequences')}>Séquences <span>{clips.length}</span></button><button className={tab==='annotations'?'selected':''} onClick={()=>setTab('annotations')}>Dessins <span>{shapes.length}</span></button></div>
-    {tab==='sequences'?<><div className="filter-row"><select value={filter} onChange={e=>setFilter(e.target.value)}><option>Tous</option>{TAGS.map(t=><option key={t}>{t}</option>)}</select><button className="play-all" disabled={!filtered.length} onClick={()=>{setActiveClip(filtered[0].id);seek(filtered[0].startTime);setLoop(false);command('playVideo')}}><Play size={13} fill="currentColor"/> Tout lire</button></div><div className="clip-list">{filtered.length===0?<div className="list-empty"><FolderOpen size={24}/><b>Aucune séquence</b><span>Marque un In et un Out pour commencer.</span></div>:filtered.map((c,i)=><div key={c.id} className={`clip-item ${activeClip===c.id?'active':''}`}><button className="clip-play" onClick={()=>{setActiveClip(c.id);seek(c.startTime);command('playVideo')}}><Play size={14} fill="currentColor"/></button><div className="clip-info"><b>{c.title}</b><span>{fmt(c.startTime)} → {fmt(c.endTime)} · {fmt(c.endTime-c.startTime)}</span><em>{c.tag}</em></div><button className="delete-btn" onClick={()=>removeClip(c.id)} title="Supprimer"><Trash2 size={14}/></button></div>)}</div></>:<div className="clip-list">{shapes.length===0?<div className="list-empty"><Pencil size={24}/><b>Aucun dessin</b><span>Les annotations apparaissent ici.</span></div>:shapes.map((s,i)=><div className="shape-item" key={s.id}><span className="shape-swatch" style={{background:s.color}}/><div><b>{({arrow:'Flèche',freehand:'Tracé libre',player:'Joueur',polygon:'Zone'})[s.type]}</b><span>{fmt(s.startTime)} · {s.points.length/2} points</span></div><button className="delete-btn" onClick={()=>setShapes(v=>v.filter(x=>x.id!==s.id))}><Trash2 size={14}/></button></div>)}</div>}
-    <div className="side-footer"><div className="cloud-note"><Radio size={16}/><div><b>Session locale</b><span>Export JSON pour sauvegarder et transférer l'analyse.</span></div></div><button className="export-btn" onClick={exportJSON}><FileJson size={16}/> Exporter la session (.json) <ArrowDownToLine size={15}/></button></div>
-   </aside>
-  </main>
-  {notice&&<div className="toast"><Check size={16}/>{notice}</div>}
-  <footer className="app-footer"><span>TACTICAL VIDEO ANALYST <i>·</i> BETA 0.1</span><span>Les vidéos restent hébergées sur YouTube · Aucun fichier vidéo stocké</span></footer>
- </div>
+  );
 }
