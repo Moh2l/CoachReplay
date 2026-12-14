@@ -678,50 +678,49 @@ export default function App() {
    * Arrête proprement la capture vidéo et déclenche le téléchargement du fichier
    */
   const stopVideoCapture = useCallback(() => {
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-      mediaRecorderRef.current.stop();
-    }
-    if (captureStreamRef.current) {
-      captureStreamRef.current.getTracks().forEach((track) => track.stop());
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state !== 'inactive') {
+      // Ne pas arrêter les pistes ici : MediaRecorder doit d'abord émettre son dernier bloc.
+      recorder.stop();
+    } else {
+      captureStreamRef.current?.getTracks().forEach((track) => track.stop());
       captureStreamRef.current = null;
     }
-    setIsRecording(false);
-    setRecordingSeqId(null);
-  }, []);
-
-  /**
-   * Démarre une capture d'écran vidéo recadrée sur le lecteur YouTube + dessins tactiques
-   * pendant la lecture exacte de la séquence sélectionnée.
+    /**
+   * Enregistre toute la durée de la séquence, du timecode In au timecode Out.
+   * L'enregistrement ne démarre qu'une fois le lecteur précisément positionné
+   * au début : cela évite de perdre les premières images pendant le seek YouTube.
    */
   const startSequenceVideoCapture = async (seq) => {
     if (!navigator.mediaDevices?.getDisplayMedia) {
-      setPlayerError(
-        'Votre navigateur ne supporte pas la capture vidéo d’écran (utilisez Chrome, Edge ou Firefox).'
-      );
+      setPlayerError('Votre navigateur ne supporte pas la capture vidéo d’écran (utilisez Chrome, Edge ou Firefox).');
+      return;
+    }
+    if (!playerRef.current || !ytReady) {
+      setPlayerError('Le lecteur vidéo n’est pas encore prêt. Réessayez dans quelques secondes.');
       return;
     }
 
+    let stream;
     try {
       setPlayerError(null);
       setIsDrawMode(false);
 
-      // 1. Demander la capture de l'onglet courant
-      const stream = await navigator.mediaDevices.getDisplayMedia({
-        video: {
-          displaySurface: 'browser',
-          frameRate: 30,
-        },
+      // Ouvrir la demande de partage immédiatement depuis le clic utilisateur.
+      stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { displaySurface: 'browser', frameRate: { ideal: 30, max: 60 } },
         audio: true,
         preferCurrentTab: true,
       });
-
       captureStreamRef.current = stream;
 
-      // 2. Recadrer automatiquement la capture sur le conteneur vidéo + canvas (Region Capture API)
       const [videoTrack] = stream.getVideoTracks();
+      if (!videoTrack) throw new Error('NO_VIDEO_TRACK');
+
+      // Recadrage sur la scène vidéo si le navigateur prend en charge Region Capture.
       if (
-        videoTrack &&
-        typeof window.CropTarget !== 'undefined' &&
+        window.CropTarget &&
+        typeof window.CropTarget.fromElement === 'function' &&
         typeof videoTrack.cropTo === 'function' &&
         stageWrapperRef.current
       ) {
@@ -729,74 +728,106 @@ export default function App() {
           const cropTarget = await window.CropTarget.fromElement(stageWrapperRef.current);
           await videoTrack.cropTo(cropTarget);
         } catch {
-          // Si le recadrage n'est pas disponible, l'onglet complet reste capturé
+          // Compatibilité : la capture de l'onglet reste disponible sans recadrage.
         }
       }
 
-      // 3. Choisir le meilleur format vidéo supporté (MP4 natif si dispo, sinon WebM)
+      // Positionner le lecteur sur In et attendre la fin effective du seek AVANT REC.
+      playerRef.current.pauseVideo();
+      playerRef.current.seekTo(seq.startTime, true);
+      const seekDeadline = Date.now() + 10000;
+      let positioned = false;
+      while (Date.now() < seekDeadline) {
+        const time = playerRef.current.getCurrentTime?.() ?? 0;
+        if (Math.abs(time - seq.startTime) <= 0.20) {
+          positioned = true;
+          break;
+        }
+        await new Promise((resolve) => window.setTimeout(resolve, 50));
+      }
+      if (!positioned) throw new Error('SEEK_TIMEOUT');
+
       const mimeTypes = [
         'video/mp4;codecs=avc1,mp4a.40.2',
         'video/mp4',
         'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=vp8,opus',
         'video/webm',
       ];
       const supportedMime = mimeTypes.find((type) => MediaRecorder.isTypeSupported(type)) || '';
       const fileExtension = supportedMime.includes('mp4') ? 'mp4' : 'webm';
 
       recordedChunksRef.current = [];
-      const recorder = new MediaRecorder(
-        stream,
-        supportedMime ? { mimeType: supportedMime } : undefined
-      );
+      const recorder = new MediaRecorder(stream, supportedMime ? { mimeType: supportedMime } : undefined);
       mediaRecorderRef.current = recorder;
 
       recorder.ondataavailable = (event) => {
-        if (event.data && event.data.size > 0) {
-          recordedChunksRef.current.push(event.data);
-        }
+        if (event.data && event.data.size > 0) recordedChunksRef.current.push(event.data);
+      };
+
+      recorder.onerror = () => {
+        setPlayerError('Une erreur est survenue pendant l’enregistrement de la séquence.');
       };
 
       recorder.onstop = () => {
         const blob = new Blob(recordedChunksRef.current, {
           type: supportedMime || 'video/webm',
         });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        const safeTitle = seq.title
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/gi, '-')
-          .replace(/(^-|-$)/g, '');
-        a.href = url;
-        a.download = `extrait-${safeTitle || 'sequence'}.${fileExtension}`;
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast(`Capture vidéo téléchargée (.${fileExtension})`);
+        recordedChunksRef.current = [];
+        mediaRecorderRef.current = null;
+        captureStreamRef.current?.getTracks().forEach((track) => track.stop());
+        captureStreamRef.current = null;
+
+        if (blob.size > 0) {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const safeTitle = (seq.title || 'sequence')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/gi, '-')
+            .replace(/(^-|-$)/g, '');
+          a.href = url;
+          a.download = `extrait-${safeTitle || 'sequence'}.${fileExtension}`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          // Laisser au navigateur le temps d'initialiser le téléchargement.
+          window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+          showToast(`Séquence complète téléchargée (${fileExtension.toUpperCase()})`);
+        } else {
+          setPlayerError('Le fichier vidéo est vide. Vérifiez le partage de l’onglet puis réessayez.');
+        }
+        setIsRecording(false);
+        setRecordingSeqId(null);
       };
 
-      // Arrêt si l'utilisateur coupe le partage depuis la barre native du navigateur
       videoTrack.onended = () => {
-        stopVideoCapture();
+        if (mediaRecorderRef.current?.state === 'recording') stopVideoCapture();
       };
 
-      // 4. Positionner la vidéo au début de la séquence et lancer l'enregistrement
       setActiveSequenceId(seq.id);
       setIsPlaylistMode(false);
       setIsLooping(false);
       setRecordingSeqId(seq.id);
       setIsRecording(true);
 
-      if (playerRef.current) {
-        playerRef.current.seekTo(seq.startTime, true);
-        playerRef.current.playVideo();
-      }
-
+      // REC avant lecture : la première image de la séquence est incluse.
       recorder.start(250);
-      showToast('Enregistrement en cours jusqu’à la fin de la séquence...');
+      playerRef.current.playVideo();
+      showToast('Enregistrement démarré au timecode de début. Arrêt automatique au timecode de fin.');
     } catch (err) {
-      if (err?.name !== 'NotAllowedError') {
-        setPlayerError('Impossible de démarrer la capture vidéo de la séquence.');
-      }
+      stream?.getTracks().forEach((track) => track.stop());
+      captureStreamRef.current = null;
+      mediaRecorderRef.current = null;
       setIsRecording(false);
+      setRecordingSeqId(null);
+      if (err?.name === 'NotAllowedError') return;
+      if (err?.message === 'SEEK_TIMEOUT') {
+        setPlayerError('Le lecteur n’a pas atteint précisément le début de la séquence. Réessayez.');
+      } else {
+        setPlayerError('Impossible de démarrer la capture. Vérifiez que vous avez autorisé le partage de l’onglet.');
+      }
+    }
+  };setIsRecording(false);
       setRecordingSeqId(null);
     }
   };
