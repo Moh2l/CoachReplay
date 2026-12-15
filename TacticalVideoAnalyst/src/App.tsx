@@ -832,7 +832,7 @@ export default function App() {
         .replace(/[^a-z0-9]+/gi, '-').replace(/(^-|-$)/g, '') || 'sequence';
       captureMp4Ref.current = { output, videoSource, audioSource, safeTitle, finalizing: false };
 
-      const preRollLead = 4.5;
+      const preRollLead = 7.5;
       const captureStartTime = Math.max(0, seq.startTime - preRollLead);
       capturePlaybackStartedRef.current = false;
       playerRef.current.pauseVideo();
