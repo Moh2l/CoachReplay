@@ -309,9 +309,10 @@ export default function App() {
           const seq = sequences[seqIndex];
 
           if (seq) {
-            // Capture MP4 : le pré-roll est ignoré, l'encodage démarre au point In.
+            // Capture MP4 : conserver 1 seconde avant le point In pour éviter une action coupée.
             if (isRecording && recordingSeqId === seq.id && capturePlaybackStartedRef.current) {
-              if (time >= seq.startTime && captureStartCallbackRef.current) {
+              const captureInWithMargin = Math.max(0, seq.startTime - 1);
+              if (time >= captureInWithMargin && captureStartCallbackRef.current) {
                 captureStartCallbackRef.current();
               }
               if (time >= seq.endTime) {
