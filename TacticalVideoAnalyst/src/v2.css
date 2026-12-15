@@ -65,3 +65,5 @@
 .v2-player:fullscreen video,.v2-player:fullscreen iframe{max-height:100vh;object-fit:contain}
 .v2-player:fullscreen .v2-annotation-layer{max-height:100vh}
 @media(max-width:760px){.v2-player-tools{justify-content:flex-start}.v2-player-tools button{flex:1}.v2-duration-control{flex-basis:100%}}
+
+.v2-capture-status{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:8px 12px;border:1px solid #28749a;border-radius:8px;background:#102b3e;color:#bcecff;font-size:11px;font-weight:700}.v2-capture-dot{width:8px;height:8px;border-radius:50%;background:#ef5965;box-shadow:0 0 0 4px #ef596522;animation:v2-capture-pulse 1.2s ease-in-out infinite}@keyframes v2-capture-pulse{50%{opacity:.35}}
