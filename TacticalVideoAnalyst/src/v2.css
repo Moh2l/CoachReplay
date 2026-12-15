@@ -118,3 +118,14 @@
 .v2-modal-actions button:disabled{opacity:.4;cursor:not-allowed}
 .v2-no-matches .v2-action{display:inline-flex;align-items:center;gap:7px;margin-top:8px}
 @media(max-width:760px){.v2-match-home>.v2-heading{align-items:flex-start;gap:12px}.v2-new-match-button{padding:9px 11px;font-size:11px}.v2-match-modal{padding:18px;border-radius:13px}.v2-modal-source-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.v2-modal-actions{position:sticky;bottom:-18px;padding:12px 0 0;background:#0b1927}}
+
+
+/* Match identity moves into the global header so video and clip library align at the top. */
+.v2-top-match{height:auto;min-height:104px;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:26px;padding-top:12px;padding-bottom:12px}
+.v2-top-match-info{min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.v2-top-match-info>span{color:#60a9ce;font:9px "DM Mono";letter-spacing:1.5px;margin-bottom:3px}
+.v2-top-match-info>strong{color:#eaf1fa;font-size:21px;line-height:1.2;letter-spacing:-.4px}
+.v2-top-match-info>small{color:#879ab1;font-size:10px;margin-top:3px}
+.v2-top-match-info .v2-back-matches{margin-top:5px;padding:5px 9px;font-size:9px}
+.v2-top-match+.v2-layout{margin-top:18px}
+@media(max-width:760px){.v2-top-match{min-height:0;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:9px 12px}.v2-top-match .v2-logo{width:30px;height:30px}.v2-top-match .v2-brand{gap:7px}.v2-top-match .v2-brand b{font-size:8px;letter-spacing:.7px}.v2-top-match .v2-brand small{font-size:7px;letter-spacing:.7px}.v2-top-match-info>strong{font-size:14px}.v2-top-match-info>small{display:none}.v2-top-match-info>span{font-size:7px}.v2-top-match-info .v2-back-matches{margin-top:4px;padding:4px 7px;font-size:8px}.v2-top-match .v2-version{font-size:7px;padding:5px 7px}}
