@@ -130,3 +130,14 @@
 .v2-top-match-info .v2-back-matches{flex:0 0 auto;margin:0;padding:8px 12px;font-size:10px;white-space:nowrap}
 .v2-top-match+.v2-layout{margin-top:18px}
 @media(max-width:760px){.v2-top-match{min-height:68px;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:8px 12px}.v2-top-match .v2-logo{width:30px;height:30px}.v2-top-match .v2-brand{gap:7px}.v2-top-match .v2-brand b{font-size:8px;letter-spacing:.7px}.v2-top-match .v2-brand small{font-size:7px;letter-spacing:.7px}.v2-top-match-info{gap:8px}.v2-top-match-info>div>span{font-size:7px}.v2-top-match-info>div>strong{font-size:12px}.v2-top-match-info .v2-back-matches{padding:5px 7px;font-size:8px}.v2-top-match .v2-version{font-size:7px;padding:5px 7px}}
+
+.v2-cut-panel{margin:12px 11px 0;padding:14px;border:1px solid #293d54;border-radius:11px;background:#111d2e;display:flex;flex-direction:column;gap:10px}
+.v2-cut-title{display:flex;align-items:center;gap:9px;color:#67d2b0}.v2-cut-title b{color:#e5eff9;font-size:12px}.v2-cut-title small{margin-left:auto;color:#71869f;font:9px 'DM Mono'}
+.v2-cut-points{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.v2-cut-point{min-width:0;border:1px solid #34465c;border-radius:9px;padding:10px 7px;background:#1a293c;display:flex;flex-direction:column;align-items:center;gap:5px}
+.v2-cut-point small{font-size:9px;color:#a8b8cb;font-weight:700;letter-spacing:.5px}.v2-cut-point b{font:15px 'DM Mono';letter-spacing:1px}.v2-cut-point.in b{color:#45d7ae}.v2-cut-point.out{background:#080f1c}.v2-cut-point.out b{color:#f5bd38}.v2-cut-point:disabled{opacity:.42}
+.v2-cut-name,.v2-cut-tag select{width:100%;min-width:0;box-sizing:border-box;border:1px solid #34465c;border-radius:8px;background:#080f1c;color:#e7f0fa;padding:11px 12px;font:11px 'DM Sans';outline:none}
+.v2-cut-name:focus,.v2-cut-tag select:focus{border-color:#3199c5}
+.v2-cut-tag{display:flex;align-items:center;gap:8px;color:#8298b0}.v2-cut-tag select{flex:1}
+.v2-cut-footer{display:flex;flex-direction:column;gap:9px}.v2-cut-footer>span{font-size:9px;color:#8195ac}.v2-cut-footer .v2-action{width:100%;padding:11px}.v2-cut-footer .v2-action:disabled{opacity:.4}
+@media(max-width:760px){.v2-cut-panel{margin:10px 8px 0;padding:11px}.v2-cut-title small{font-size:8px}}
