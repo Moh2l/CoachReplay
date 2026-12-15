@@ -151,3 +151,30 @@
 .v2-clips-carousel .v2-clip-content{max-width:125px}
 .v2-clips-carousel .v2-clip-actions{flex-wrap:wrap}
 @media(max-width:760px){.v2-clip-filter{margin:0 8px;align-items:flex-start;flex-direction:column}.v2-clip-filter select{width:100%;flex:auto}.v2-clips-carousel .v2-clip{flex-basis:min(290px,92%)}}
+
+/* Compact cutting controls: reserve more height for the clip library */
+.v2-cut-panel{margin:8px 9px 0;padding:9px 10px;gap:7px;border-radius:9px}
+.v2-cut-title{gap:7px}.v2-cut-title b{font-size:11px}.v2-cut-title small{font-size:8px}
+.v2-cut-points{gap:6px}
+.v2-cut-point{padding:6px 6px;gap:2px;border-radius:7px}
+.v2-cut-point small{font-size:8px}.v2-cut-point b{font-size:13px}
+.v2-cut-name,.v2-cut-tag select{padding:8px 9px;font-size:10px}
+.v2-cut-tag{gap:6px}
+.v2-cut-footer{gap:5px;flex-direction:row;align-items:center}
+.v2-cut-footer>span{font-size:8px;flex:1;min-width:0}
+.v2-cut-footer .v2-action{width:auto;padding:8px 10px;font-size:10px}
+/* Vertical clip carousel: scroll down through a bounded collection */
+.v2-clips-carousel{display:flex;flex-direction:column;align-items:stretch;gap:7px;overflow-x:hidden;overflow-y:auto;max-height:430px;height:auto;scroll-snap-type:y mandatory;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:#34536d #0b1421;padding:9px}
+.v2-clips-carousel .v2-clip{flex:0 0 auto;width:auto;min-width:0;scroll-snap-align:start}
+.v2-clips-carousel .v2-no-clips{flex:1 0 auto;min-height:130px}
+.v2-clips-carousel .v2-clip-content{max-width:none}
+.v2-clips-carousel .v2-clip-actions{flex-wrap:nowrap}
+.v2-clip-filter{margin:0 9px;padding:7px 9px 0}
+.v2-clip-filter label{font-size:9px}
+.v2-clip-filter select{padding:7px 8px;font-size:9px}
+@media(max-width:760px){
+ .v2-cut-panel{margin:7px 8px 0;padding:8px}
+ .v2-cut-footer{align-items:stretch;flex-direction:column}
+ .v2-cut-footer .v2-action{width:100%}
+ .v2-clips-carousel{max-height:360px}
+}
