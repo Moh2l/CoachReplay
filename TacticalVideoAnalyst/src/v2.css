@@ -48,3 +48,20 @@
 .v2-export-progress i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#1599c8,#55d4e9);transition:width .2s}
 .v2-clip-actions button:disabled{opacity:.3;cursor:not-allowed}
 @media(max-width:760px){.v2-authorized-source{align-items:stretch}.v2-authorized-source .v2-action{width:100%}.v2-authorized-source span{width:100%}}
+
+/* Video analysis controls: timeline, speed, fullscreen, annotation timing and clip notes */
+.v2-player-tools{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap;padding:8px 10px;border:1px solid #26364a;border-top:0;background:#0d1726}
+.v2-player-tools label{display:flex;align-items:center;gap:6px;color:#8da5bd;font-size:10px}
+.v2-player-tools select,.v2-duration-control select{background:#101f30;border:1px solid #344b63;border-radius:6px;color:#d9e8f6;padding:6px 8px;font-size:10px}
+.v2-player-tools button{border:1px solid #344b63;background:#17283d;color:#c5d7e8;border-radius:6px;padding:6px 9px;font-size:10px}
+.v2-timeline{padding:9px 12px;border:1px solid #26364a;border-top:0;background:#0b1522}
+.v2-timeline input{display:block;width:100%;accent-color:#22a6dc}
+.v2-timeline>div{display:flex;justify-content:space-between;color:#8095ad;font:9px 'DM Mono';margin-top:4px}
+.v2-duration-control{display:flex;align-items:center;gap:6px;color:#9eb4c9;font-size:10px}
+.v2-clip-note{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding:10px;border:1px solid #2a4057;border-radius:9px;background:#101d2d}
+.v2-clip-note label{color:#83cbe9;font:9px 'DM Mono';letter-spacing:.8px}
+.v2-clip-note textarea{width:100%;min-height:58px;resize:vertical;border:1px solid #30475f;border-radius:7px;background:#091522;color:#e5f1fc;padding:9px;font:11px 'DM Sans';outline:none}
+.v2-player:fullscreen{width:100vw;height:100vh;max-height:100vh;aspect-ratio:auto!important;border-radius:0;background:#02060b;display:flex;align-items:center;justify-content:center}
+.v2-player:fullscreen video,.v2-player:fullscreen iframe{max-height:100vh;object-fit:contain}
+.v2-player:fullscreen .v2-annotation-layer{max-height:100vh}
+@media(max-width:760px){.v2-player-tools{justify-content:flex-start}.v2-player-tools button{flex:1}.v2-duration-control{flex-basis:100%}}
