@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Activity, Camera, Check, Clapperboard, Download, FileVideo, Link2, Play, Radio, Repeat, Scissors, Square, Upload, Video, X } from 'lucide-react';
+import { Activity, Camera, Check, Clapperboard, Download, FileVideo, Link2, Play, Plus, Radio, Repeat, Scissors, Square, Upload, Video, X } from 'lucide-react';
 import './v2.css';
 
 type Source = 'file' | 'live' | 'youtube';
