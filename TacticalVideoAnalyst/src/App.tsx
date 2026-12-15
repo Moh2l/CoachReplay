@@ -219,6 +219,10 @@ export default function App() {
         height: '100%',
         playerVars: {
           modestbranding: 1,
+          controls: 0,
+          disablekb: 1,
+          fs: 0,
+          iv_load_policy: 3,
           rel: 0,
           playsinline: 1,
           enablejsapi: 1,
@@ -732,20 +736,18 @@ export default function App() {
       const [videoTrack] = stream.getVideoTracks();
       if (!videoTrack) throw new Error('NO_VIDEO_TRACK');
 
-      // Recadrage sur la scène vidéo si le navigateur prend en charge Region Capture.
+      // Recadrer strictement sur le lecteur. On refuse la capture pleine page
+      // si Region Capture n'est pas disponible : elle inclurait l'interface.
       if (
-        window.CropTarget &&
-        typeof window.CropTarget.fromElement === 'function' &&
-        typeof videoTrack.cropTo === 'function' &&
-        stageWrapperRef.current
+        !window.CropTarget ||
+        typeof window.CropTarget.fromElement !== 'function' ||
+        typeof videoTrack.cropTo !== 'function' ||
+        !stageWrapperRef.current
       ) {
-        try {
-          const cropTarget = await window.CropTarget.fromElement(stageWrapperRef.current);
-          await videoTrack.cropTo(cropTarget);
-        } catch {
-          // Compatibilité : la capture de l'onglet reste disponible sans recadrage.
-        }
+        throw new Error('REGION_CAPTURE_UNAVAILABLE');
       }
+      const cropTarget = await window.CropTarget.fromElement(stageWrapperRef.current);
+      await videoTrack.cropTo(cropTarget);
 
       // Bloquer toute condition d'arrêt automatique pendant le seek et le démarrage.
       capturePlaybackStartedRef.current = false;
@@ -765,19 +767,15 @@ export default function App() {
       }
       if (!positioned) throw new Error('SEEK_TIMEOUT');
 
-      // Chrome/Chromium peut annoncer MP4 comme pris en charge tout en échouant
-      // sur l'enregistrement d'un flux d'écran. Préférer WebM, mieux supporté
-      // par MediaRecorder pour la capture d'onglet en temps réel.
+      // MediaRecorder produit un flux WebM stable, ensuite converti en MP4
+      // dans le navigateur avec FFmpeg.wasm.
       const mimeTypes = [
         'video/webm;codecs=vp9,opus',
         'video/webm;codecs=vp8,opus',
         'video/webm',
       ];
       const supportedMime = mimeTypes.find((type) => MediaRecorder.isTypeSupported(type)) || '';
-      if (!supportedMime && typeof MediaRecorder.isTypeSupported === 'function') {
-        throw new Error('NO_SUPPORTED_RECORDING_FORMAT');
-      }
-      const fileExtension = 'webm';
+      if (!supportedMime) throw new Error('NO_SUPPORTED_RECORDING_FORMAT');
 
       recordedChunksRef.current = [];
       const recorder = new MediaRecorder(stream, supportedMime ? { mimeType: supportedMime } : undefined);
@@ -793,36 +791,75 @@ export default function App() {
         setPlayerError(`Échec de l’enregistrement vidéo : ${detail}. Vérifiez que l’onglet partagé reste ouvert et relancez la capture.`);
       };
 
-      recorder.onstop = () => {
-        const blob = new Blob(recordedChunksRef.current, {
-          type: supportedMime || 'video/webm',
-        });
+      recorder.onstop = async () => {
+        const webmBlob = new Blob(recordedChunksRef.current, { type: supportedMime || 'video/webm' });
         recordedChunksRef.current = [];
         mediaRecorderRef.current = null;
         capturePlaybackStartedRef.current = false;
         captureStreamRef.current?.getTracks().forEach((track) => track.stop());
         captureStreamRef.current = null;
 
-        if (blob.size > 0) {
+        const safeTitle = (seq.title || 'sequence')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/gi, '-')
+          .replace(/(^-|-$)/g, '');
+
+        const downloadBlob = (blob, extension) => {
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
-          const safeTitle = (seq.title || 'sequence')
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/gi, '-')
-            .replace(/(^-|-$)/g, '');
           a.href = url;
-          a.download = `extrait-${safeTitle || 'sequence'}.${fileExtension}`;
+          a.download = `extrait-${safeTitle || 'sequence'}.${extension}`;
           document.body.appendChild(a);
           a.click();
           a.remove();
-          // Laisser au navigateur le temps d'initialiser le téléchargement.
           window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-          showToast(`Séquence complète téléchargée (${fileExtension.toUpperCase()})`);
-        } else {
+        };
+
+        if (!webmBlob.size) {
           setPlayerError('Le fichier vidéo est vide. Vérifiez le partage de l’onglet puis réessayez.');
+          setIsRecording(false);
+          setRecordingSeqId(null);
+          return;
         }
-        setIsRecording(false);
-        setRecordingSeqId(null);
+
+        setToastMessage('Conversion de la séquence en MP4…');
+        try {
+          const { FFmpeg } = await import('@ffmpeg/ffmpeg');
+          const { fetchFile, toBlobURL } = await import('@ffmpeg/util');
+          const ffmpeg = new FFmpeg();
+          const coreBase = 'https://unpkg.com/@ffmpeg/core@0.12.10/dist/umd';
+          await ffmpeg.load({
+            coreURL: await toBlobURL(`${coreBase}/ffmpeg-core.js`, 'text/javascript'),
+            wasmURL: await toBlobURL(`${coreBase}/ffmpeg-core.wasm`, 'application/wasm'),
+          });
+          await ffmpeg.writeFile('sequence-input.webm', await fetchFile(webmBlob));
+          await ffmpeg.exec([
+            '-i', 'sequence-input.webm',
+            '-map', '0:v:0',
+            '-map', '0:a?',
+            '-c:v', 'libx264',
+            '-preset', 'ultrafast',
+            '-crf', '23',
+            '-pix_fmt', 'yuv420p',
+            '-c:a', 'aac',
+            '-b:a', '128k',
+            '-movflags', '+faststart',
+            'sequence-output.mp4',
+          ]);
+          const output = await ffmpeg.readFile('sequence-output.mp4');
+          const mp4Blob = new Blob([output.buffer], { type: 'video/mp4' });
+          ffmpeg.terminate();
+          if (!mp4Blob.size) throw new Error('Le fichier MP4 généré est vide.');
+          downloadBlob(mp4Blob, 'mp4');
+          showToast('Séquence complète téléchargée en MP4');
+        } catch (conversionError) {
+          console.error('Conversion MP4 impossible :', conversionError);
+          downloadBlob(webmBlob, 'webm');
+          setPlayerError('La conversion MP4 a échoué. Le fichier WebM original a été téléchargé ; vérifiez votre connexion puis réessayez.');
+        } finally {
+          setIsRecording(false);
+          setRecordingSeqId(null);
+        }
       };
 
       videoTrack.onended = () => {
@@ -849,8 +886,10 @@ export default function App() {
       if (err?.name === 'NotAllowedError') return;
       if (err?.message === 'SEEK_TIMEOUT') {
         setPlayerError('Le lecteur n’a pas atteint précisément le début de la séquence. Réessayez.');
+      } else if (err?.message === 'REGION_CAPTURE_UNAVAILABLE') {
+        setPlayerError('Le recadrage automatique du lecteur n’est pas disponible dans ce navigateur. Utilisez une version récente de Chrome ou Edge.');
       } else {
-        setPlayerError('Impossible de démarrer la capture. Vérifiez que vous avez autorisé le partage de l’onglet.');
+        setPlayerError(`Impossible de démarrer la capture : ${err?.message || 'erreur inconnue'}. Vérifiez le partage de l’onglet puis réessayez.`);
       }
     }
   };
@@ -1325,7 +1364,7 @@ export default function App() {
                 onPointerUp={handlePointerUp}
                 onDoubleClick={activeTool === 'polygon' ? closePolygon : undefined}
                 className={`absolute inset-0 z-20 w-full h-full touch-none ${
-                  isDrawMode ? 'pointer-events-auto cursor-crosshair' : 'pointer-events-none'
+                  isRecording ? 'opacity-0 pointer-events-none' : isDrawMode ? 'pointer-events-auto cursor-crosshair' : 'pointer-events-none'
                 }`}
               />
 
@@ -1339,19 +1378,6 @@ export default function App() {
                 </div>
               )}
 
-              {/* Indicateur d'enregistrement vidéo en cours */}
-              {isRecording && (
-                <div className="absolute top-3 right-3 z-30 flex items-center gap-2 bg-red-600/95 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-lg">
-                  <span className="w-2.5 h-2.5 rounded-full bg-white animate-pulse" />
-                  <span>Capture vidéo en cours...</span>
-                  <button
-                    onClick={stopVideoCapture}
-                    className="ml-1 flex items-center gap-1 bg-slate-950/60 hover:bg-slate-950 px-2 py-0.5 rounded text-[11px] cursor-pointer"
-                  >
-                    <Square className="w-3 h-3 fill-current" /> Stop
-                  </button>
-                </div>
-              )}
             </div>
 
             {/* BARRE DE CONTRÔLE VIDÉO & RALENTIS */}
@@ -1677,7 +1703,7 @@ export default function App() {
                                 startSequenceVideoCapture(seq);
                               }
                             }}
-                            title="Capturer et télécharger cet extrait en vidéo (avec dessins tactiques)"
+                            title="Capturer uniquement l’image du lecteur et télécharger en MP4"
                             className={`p-1 rounded transition cursor-pointer ${
                               isRecording && recordingSeqId === seq.id
                                 ? 'text-red-400 bg-red-950/60 animate-pulse'
