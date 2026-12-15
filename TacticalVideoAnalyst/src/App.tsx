@@ -311,7 +311,7 @@ export default function App() {
           if (seq) {
             // Capture MP4 : conserver 1 seconde avant le point In pour éviter une action coupée.
             if (isRecording && recordingSeqId === seq.id && capturePlaybackStartedRef.current) {
-              const captureInWithMargin = Math.max(0, seq.startTime - 1);
+              const captureInWithMargin = Math.max(0, seq.startTime - 3);
               if (time >= captureInWithMargin && captureStartCallbackRef.current) {
                 captureStartCallbackRef.current();
               }
@@ -832,7 +832,7 @@ export default function App() {
         .replace(/[^a-z0-9]+/gi, '-').replace(/(^-|-$)/g, '') || 'sequence';
       captureMp4Ref.current = { output, videoSource, audioSource, safeTitle, finalizing: false };
 
-      const preRollLead = 2.5;
+      const preRollLead = 4.5;
       const captureStartTime = Math.max(0, seq.startTime - preRollLead);
       capturePlaybackStartedRef.current = false;
       playerRef.current.pauseVideo();
