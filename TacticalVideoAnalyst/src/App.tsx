@@ -871,7 +871,7 @@ export default function App() {
             'sequence-output.mp4',
           ]);
           const output = await ffmpeg.readFile('sequence-output.mp4');
-          const mp4Bytes = output instanceof Uint8Array ? output : new Uint8Array(output);
+          const mp4Bytes = typeof output === 'string' ? new TextEncoder().encode(output) : output;
           const mp4Blob = new Blob([mp4Bytes], { type: 'video/mp4' });
           if (!mp4Blob.size) throw new Error('Le fichier MP4 généré est vide.');
           downloadBlob(mp4Blob, 'mp4');
@@ -898,9 +898,10 @@ export default function App() {
       setRecordingSeqId(seq.id);
       setIsRecording(true);
 
-      // REC avant lecture : la première image de la séquence est incluse.
+      // La lecture est déjà active et les overlays YouTube ont eu le temps
+      // de disparaître. On démarre REC exactement après le repositionnement sur In.
       recorder.start(250);
-      playerRef.current.playVideo();
+      capturePlaybackStartedRef.current = true;
       showToast('Enregistrement démarré au timecode de début. Arrêt automatique au timecode de fin.');
     } catch (err) {
       stream?.getTracks().forEach((track) => track.stop());
