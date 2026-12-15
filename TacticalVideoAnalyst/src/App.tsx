@@ -851,6 +851,7 @@ export default function App() {
           const ffmpeg = new FFmpeg();
           // Vite doit charger la build ESM de ffmpeg-core (la build UMD
           // peut échouer dans les workers générés par @ffmpeg/ffmpeg).
+          const coreBase = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm';
           await ffmpeg.load({
             coreURL: await toBlobURL(`${coreBase}/ffmpeg-core.js`, 'text/javascript'),
             wasmURL: await toBlobURL(`${coreBase}/ffmpeg-core.wasm`, 'application/wasm'),
