@@ -141,3 +141,13 @@
 .v2-cut-tag{display:flex;align-items:center;gap:8px;color:#8298b0}.v2-cut-tag select{flex:1}
 .v2-cut-footer{display:flex;flex-direction:column;gap:9px}.v2-cut-footer>span{font-size:9px;color:#8195ac}.v2-cut-footer .v2-action{width:100%;padding:11px}.v2-cut-footer .v2-action:disabled{opacity:.4}
 @media(max-width:760px){.v2-cut-panel{margin:10px 8px 0;padding:11px}.v2-cut-title small{font-size:8px}}
+
+.v2-clip-filter{margin:0 11px;padding:10px 11px 0;display:flex;align-items:center;gap:8px}
+.v2-clip-filter label{display:flex;align-items:center;gap:6px;color:#8da4bd;font-size:10px;white-space:nowrap}
+.v2-clip-filter select{min-width:0;flex:1;background:#080f1c;border:1px solid #2d4056;border-radius:7px;padding:8px 9px;color:#dceafa;font:10px 'DM Sans';outline:none}
+.v2-clips-carousel{display:flex;flex-direction:row;align-items:stretch;gap:9px;overflow-x:auto;overflow-y:hidden;max-height:none;height:auto;max-width:100%;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#34536d #0b1421;padding:11px}
+.v2-clips-carousel .v2-clip{flex:0 0 min(300px,88%);min-width:0;scroll-snap-align:start;align-self:stretch}
+.v2-clips-carousel .v2-no-clips{flex:1 0 100%;min-height:145px}
+.v2-clips-carousel .v2-clip-content{max-width:125px}
+.v2-clips-carousel .v2-clip-actions{flex-wrap:wrap}
+@media(max-width:760px){.v2-clip-filter{margin:0 8px;align-items:flex-start;flex-direction:column}.v2-clip-filter select{width:100%;flex:auto}.v2-clips-carousel .v2-clip{flex-basis:min(290px,92%)}}
