@@ -749,23 +749,45 @@ export default function App() {
       const cropTarget = await window.CropTarget.fromElement(stageWrapperRef.current);
       await videoTrack.cropTo(cropTarget);
 
-      // Bloquer toute condition d'arrêt automatique pendant le seek et le démarrage.
+      // Lancer d'abord la lecture et laisser disparaître les surimpressions
+      // natives YouTube (titre, logo, icône lecture/pause, partager/à regarder).
+      // On bloque aussi les interactions souris avec l'iframe pendant la capture.
       capturePlaybackStartedRef.current = false;
-
-      // Positionner le lecteur sur In et attendre la fin effective du seek AVANT REC.
       playerRef.current.pauseVideo();
       playerRef.current.seekTo(seq.startTime, true);
-      const seekDeadline = Date.now() + 10000;
-      let positioned = false;
-      while (Date.now() < seekDeadline) {
+      const initialSeekDeadline = Date.now() + 10000;
+      let initiallyPositioned = false;
+      while (Date.now() < initialSeekDeadline) {
         const time = playerRef.current.getCurrentTime?.() ?? 0;
-        if (Math.abs(time - seq.startTime) <= 0.20) {
-          positioned = true;
+        if (Math.abs(time - seq.startTime) <= 0.25) {
+          initiallyPositioned = true;
           break;
         }
         await new Promise((resolve) => window.setTimeout(resolve, 50));
       }
-      if (!positioned) throw new Error('SEEK_TIMEOUT');
+      if (!initiallyPositioned) throw new Error('SEEK_TIMEOUT');
+
+      playerRef.current.playVideo();
+      const playingDeadline = Date.now() + 8000;
+      while (Date.now() < playingDeadline && playerRef.current.getPlayerState?.() !== 1) {
+        await new Promise((resolve) => window.setTimeout(resolve, 50));
+      }
+      if (playerRef.current.getPlayerState?.() !== 1) throw new Error('PLAYBACK_START_TIMEOUT');
+
+      // Laisser les overlays YouTube s'effacer avant le vrai début de capture.
+      await new Promise((resolve) => window.setTimeout(resolve, 1800));
+      playerRef.current.seekTo(seq.startTime, true);
+      const finalSeekDeadline = Date.now() + 8000;
+      let finallyPositioned = false;
+      while (Date.now() < finalSeekDeadline) {
+        const time = playerRef.current.getCurrentTime?.() ?? 0;
+        if (Math.abs(time - seq.startTime) <= 0.25 && playerRef.current.getPlayerState?.() === 1) {
+          finallyPositioned = true;
+          break;
+        }
+        await new Promise((resolve) => window.setTimeout(resolve, 40));
+      }
+      if (!finallyPositioned) throw new Error('FINAL_SEEK_TIMEOUT');
 
       // MediaRecorder produit un flux WebM stable, ensuite converti en MP4
       // dans le navigateur avec FFmpeg.wasm.
@@ -827,7 +849,8 @@ export default function App() {
           const { FFmpeg } = await import('@ffmpeg/ffmpeg');
           const { fetchFile, toBlobURL } = await import('@ffmpeg/util');
           const ffmpeg = new FFmpeg();
-          const coreBase = 'https://unpkg.com/@ffmpeg/core@0.12.10/dist/umd';
+          // Vite doit charger la build ESM de ffmpeg-core (la build UMD
+          // peut échouer dans les workers générés par @ffmpeg/ffmpeg).
           await ffmpeg.load({
             coreURL: await toBlobURL(`${coreBase}/ffmpeg-core.js`, 'text/javascript'),
             wasmURL: await toBlobURL(`${coreBase}/ffmpeg-core.wasm`, 'application/wasm'),
@@ -847,15 +870,17 @@ export default function App() {
             'sequence-output.mp4',
           ]);
           const output = await ffmpeg.readFile('sequence-output.mp4');
-          const mp4Blob = new Blob([output.buffer], { type: 'video/mp4' });
-          ffmpeg.terminate();
+          const mp4Bytes = output instanceof Uint8Array ? output : new Uint8Array(output);
+          const mp4Blob = new Blob([mp4Bytes], { type: 'video/mp4' });
           if (!mp4Blob.size) throw new Error('Le fichier MP4 généré est vide.');
           downloadBlob(mp4Blob, 'mp4');
           showToast('Séquence complète téléchargée en MP4');
+          ffmpeg.terminate();
         } catch (conversionError) {
           console.error('Conversion MP4 impossible :', conversionError);
+          const detail = conversionError instanceof Error ? conversionError.message : String(conversionError);
           downloadBlob(webmBlob, 'webm');
-          setPlayerError('La conversion MP4 a échoué. Le fichier WebM original a été téléchargé ; vérifiez votre connexion puis réessayez.');
+          setPlayerError(`Conversion MP4 impossible : ${detail}. Le WebM original a été conservé.`);
         } finally {
           setIsRecording(false);
           setRecordingSeqId(null);
@@ -1352,7 +1377,7 @@ export default function App() {
               }`}
             >
               {/* Couche 1 : Lecteur YouTube */}
-              <div className="absolute inset-0 z-10">
+              <div className={`absolute inset-0 z-10 ${isRecording ? 'pointer-events-none' : ''}`}>
                 <div ref={ytContainerRef} className="w-full h-full" />
               </div>
 
