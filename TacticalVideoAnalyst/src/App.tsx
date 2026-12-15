@@ -825,20 +825,34 @@ export default function App() {
           return;
         }
 
-        setToastMessage('Conversion de la séquence en MP4…');
+        setToastMessage('Préparation du convertisseur MP4…');
+        let ffmpegInstance = null;
+        const withTimeout = (promise, ms, label) => Promise.race([
+          promise,
+          new Promise((_, reject) => window.setTimeout(() => reject(new Error(`${label} : délai dépassé après ${Math.round(ms / 1000)} s`)), ms)),
+        ]);
         try {
           const { FFmpeg } = await import('@ffmpeg/ffmpeg');
           const { fetchFile, toBlobURL } = await import('@ffmpeg/util');
           const ffmpeg = new FFmpeg();
-          // Vite doit charger la build ESM de ffmpeg-core (la build UMD
-          // peut échouer dans les workers générés par @ffmpeg/ffmpeg).
-          const coreBase = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm';
-          await ffmpeg.load({
-            coreURL: await toBlobURL(`${coreBase}/ffmpeg-core.js`, 'text/javascript'),
-            wasmURL: await toBlobURL(`${coreBase}/ffmpeg-core.wasm`, 'application/wasm'),
+          ffmpegInstance = ffmpeg;
+          ffmpeg.on('progress', ({ progress }) => {
+            const percent = Math.max(0, Math.min(100, Math.round(progress * 100)));
+            setToastMessage(`Conversion MP4 en cours… ${percent}%`);
           });
-          await ffmpeg.writeFile('sequence-input.webm', await fetchFile(webmBlob));
-          await ffmpeg.exec([
+          ffmpeg.on('log', ({ message }) => console.debug('[FFmpeg]', message));
+          // Charger les ressources séparément permet d'identifier une panne CDN/Worker.
+          const coreBase = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm';
+          setToastMessage('Chargement du moteur de conversion MP4…');
+          const coreURL = await withTimeout(toBlobURL(`${coreBase}/ffmpeg-core.js`, 'text/javascript'), 45000, 'Chargement FFmpeg JS');
+          const wasmURL = await withTimeout(toBlobURL(`${coreBase}/ffmpeg-core.wasm`, 'application/wasm'), 90000, 'Chargement FFmpeg WASM');
+          await withTimeout(ffmpeg.load({ coreURL, wasmURL }), 90000, 'Initialisation FFmpeg');
+          setToastMessage('Préparation de la vidéo pour conversion MP4…');
+          await withTimeout((async () => {
+            await ffmpeg.writeFile('sequence-input.webm', await fetchFile(webmBlob));
+          })(), 60000, 'Préparation du fichier');
+          setToastMessage('Conversion MP4 en cours… 0%');
+          await withTimeout(ffmpeg.exec([
             '-i', 'sequence-input.webm',
             '-ss', preRollSeconds.toFixed(3),
             '-t', (seq.endTime - seq.startTime).toFixed(3),
@@ -852,20 +866,20 @@ export default function App() {
             '-b:a', '128k',
             '-movflags', '+faststart',
             'sequence-output.mp4',
-          ]);
+          ]), 180000, 'Encodage MP4');
           const output = await ffmpeg.readFile('sequence-output.mp4');
           const mp4Bytes = typeof output === 'string' ? new TextEncoder().encode(output) : output;
           const mp4Blob = new Blob([mp4Bytes], { type: 'video/mp4' });
           if (!mp4Blob.size) throw new Error('Le fichier MP4 généré est vide.');
           downloadBlob(mp4Blob, 'mp4');
           showToast('Séquence complète téléchargée en MP4');
-          ffmpeg.terminate();
         } catch (conversionError) {
           console.error('Conversion MP4 impossible :', conversionError);
           const detail = conversionError instanceof Error ? conversionError.message : String(conversionError);
           downloadBlob(webmBlob, 'webm');
-          setPlayerError(`Conversion MP4 impossible : ${detail}. Le WebM original a été conservé.`);
+          setPlayerError(`Conversion MP4 impossible : ${detail}. Le WebM original a été téléchargé en secours.`);
         } finally {
+          try { ffmpegInstance?.terminate(); } catch (terminateError) { console.warn('Arrêt FFmpeg :', terminateError); }
           setIsRecording(false);
           setRecordingSeqId(null);
         }
