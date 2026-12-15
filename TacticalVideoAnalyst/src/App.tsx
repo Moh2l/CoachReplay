@@ -176,6 +176,7 @@ export default function App() {
   const preRollRecorderRef = useRef(null);
   const captureStartCallbackRef = useRef(null);
   const captureMimeTypeRef = useRef('');
+  const captureMp4Ref = useRef(null);
 
   // --- État Télestration (Canvas Tactique) ---
   const [isDrawMode, setIsDrawMode] = useState(false);
@@ -698,19 +699,46 @@ export default function App() {
   const stopVideoCapture = useCallback(() => {
     capturePlaybackStartedRef.current = false;
     captureStartCallbackRef.current = null;
-    const recorder = mediaRecorderRef.current;
-    const warmupRecorder = preRollRecorderRef.current;
-    if (recorder && recorder.state !== 'inactive') {
-      // L'enregistreur final doit émettre son dernier fragment MP4 avant fermeture.
-      recorder.stop();
-    } else {
-      try { if (warmupRecorder && warmupRecorder.state !== 'inactive') warmupRecorder.stop(); } catch {}
-      preRollRecorderRef.current = null;
-      captureStreamRef.current?.getTracks().forEach((track) => track.stop());
-      captureStreamRef.current = null;
-      setIsRecording(false);
-      setRecordingSeqId(null);
+    const session = captureMp4Ref.current;
+    if (session && !session.finalizing) {
+      session.finalizing = true;
+      setToastMessage('Finalisation du fichier MP4…');
+      (async () => {
+        try {
+          session.videoSource.pause();
+          session.audioSource?.pause();
+          session.videoSource.close();
+          session.audioSource?.close();
+          await session.output.finalize();
+          const buffer = session.output.target.buffer;
+          if (!buffer || buffer.byteLength < 1024) throw new Error('Le MP4 finalisé est vide ou trop petit.');
+          const blob = new Blob([buffer], { type: 'video/mp4' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `extrait-${session.safeTitle}.mp4`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+          showToast('Extrait MP4 téléchargé.');
+        } catch (error) {
+          console.error('Finalisation MP4 Mediabunny :', error);
+          setPlayerError(`Échec de création du MP4 : ${error?.message || error}`);
+        } finally {
+          captureMp4Ref.current = null;
+          captureStreamRef.current?.getTracks().forEach((track) => track.stop());
+          captureStreamRef.current = null;
+          setIsRecording(false);
+          setRecordingSeqId(null);
+        }
+      })();
+      return;
     }
+    captureStreamRef.current?.getTracks().forEach((track) => track.stop());
+    captureStreamRef.current = null;
+    setIsRecording(false);
+    setRecordingSeqId(null);
   }, []);
 
   /**
@@ -738,18 +766,61 @@ export default function App() {
         preferCurrentTab: true,
       });
       captureStreamRef.current = stream;
-      const [videoTrack] = stream.getVideoTracks();
-      if (!videoTrack) throw new Error('NO_VIDEO_TRACK');
-
+      const videoTrack = stream.getVideoTracks()[0];
+      if (!videoTrack) throw new Error('Aucune piste vidéo dans le partage.');
       if (!window.CropTarget || typeof window.CropTarget.fromElement !== 'function' ||
           typeof videoTrack.cropTo !== 'function' || !stageWrapperRef.current) {
-        throw new Error('REGION_CAPTURE_UNAVAILABLE');
+        throw new Error('Le recadrage du lecteur nécessite Chrome ou Edge récent.');
       }
       const cropTarget = await window.CropTarget.fromElement(stageWrapperRef.current);
       await videoTrack.cropTo(cropTarget);
 
-      // On préchauffe le lecteur avant In, puis on démarre un NOUVEAU MediaRecorder
-      // au timecode In. Ainsi aucune conversion FFmpeg/WASM n'est nécessaire.
+      const {
+        Output, Mp4OutputFormat, BufferTarget, Quality,
+        MediaStreamVideoTrackSource, MediaStreamAudioTrackSource,
+      } = await import('mediabunny');
+
+      const output = new Output({
+        format: new Mp4OutputFormat({ fastStart: 'in-memory' }),
+        target: new BufferTarget(),
+      });
+      const videoSource = new MediaStreamVideoTrackSource(videoTrack, {
+        codec: 'avc',
+        quality: new Quality('high'),
+        latencyMode: 'realtime',
+      });
+      videoSource.pause();
+      output.addVideoTrack(videoSource, { frameRate: 30 });
+
+      let audioSource = null;
+      const audioTrack = stream.getAudioTracks()[0];
+      if (audioTrack) {
+        try {
+          audioSource = new MediaStreamAudioTrackSource(audioTrack, {
+            codec: 'aac',
+            quality: new Quality({ bitrate: 128000 }),
+          });
+          audioSource.pause();
+          output.addAudioTrack(audioSource);
+          audioSource.errorPromise.catch((error) => {
+            console.warn('Piste audio MP4 indisponible :', error);
+          });
+        } catch (audioError) {
+          console.warn('Audio ignoré pour ce MP4 :', audioError);
+          audioSource = null;
+        }
+      }
+      videoSource.errorPromise.catch((error) => {
+        console.error('Encodage vidéo MP4 :', error);
+        setPlayerError(`Erreur encodeur MP4 : ${error?.message || error}`);
+        stopVideoCapture();
+      });
+      await output.start();
+
+      const safeTitle = (seq.title || 'sequence').toLowerCase()
+        .replace(/[^a-z0-9]+/gi, '-').replace(/(^-|-$)/g, '') || 'sequence';
+      captureMp4Ref.current = { output, videoSource, audioSource, safeTitle, finalizing: false };
+
       const preRollLead = 2.5;
       const captureStartTime = Math.max(0, seq.startTime - preRollLead);
       capturePlaybackStartedRef.current = false;
@@ -759,84 +830,19 @@ export default function App() {
       let positioned = false;
       while (Date.now() < seekDeadline) {
         if (Math.abs((playerRef.current.getCurrentTime?.() ?? 0) - captureStartTime) <= 0.25) {
-          positioned = true; break;
+          positioned = true;
+          break;
         }
         await new Promise((resolve) => window.setTimeout(resolve, 50));
       }
-      if (!positioned) throw new Error('SEEK_TIMEOUT');
-
-      // MP4 natif d'abord : Chrome récent sait muxer directement le flux.
-      // Aucun fichier intermédiaire WebM, aucun encodeur FFmpeg à télécharger.
-      const mp4Types = [
-        'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
-        'video/mp4;codecs=avc1',
-        'video/mp4',
-      ];
-      const supportedMime = mp4Types.find((type) => MediaRecorder.isTypeSupported(type));
-      if (!supportedMime) throw new Error('NATIVE_MP4_UNAVAILABLE');
-      captureMimeTypeRef.current = supportedMime;
-      recordedChunksRef.current = [];
-      mediaRecorderRef.current = null;
-
-      const safeTitle = (seq.title || 'sequence').toLowerCase()
-        .replace(/[^a-z0-9]+/gi, '-').replace(/(^-|-$)/g, '');
-      const downloadBlob = (blob) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `extrait-${safeTitle || 'sequence'}.mp4`;
-        document.body.appendChild(a);
-        a.click(); a.remove();
-        window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-      };
-
-      // Pré-roll recorder : ses données sont volontairement jetées.
-      const warmupRecorder = new MediaRecorder(stream, { mimeType: supportedMime });
-      preRollRecorderRef.current = warmupRecorder;
-      warmupRecorder.ondataavailable = () => {};
-      warmupRecorder.onerror = (event) => {
-        const detail = event?.error?.message || event?.error?.name || 'erreur MediaRecorder';
-        setPlayerError(`Erreur de préchauffage du lecteur : ${detail}`);
-      };
+      if (!positioned) throw new Error('Le lecteur n’a pas atteint le point de préchauffage.');
 
       captureStartCallbackRef.current = () => {
-        if (mediaRecorderRef.current || !captureStreamRef.current) return;
-        try {
-          const finalRecorder = new MediaRecorder(captureStreamRef.current, { mimeType: captureMimeTypeRef.current });
-          mediaRecorderRef.current = finalRecorder;
-          finalRecorder.ondataavailable = (event) => {
-            if (event.data?.size) recordedChunksRef.current.push(event.data);
-          };
-          finalRecorder.onerror = (event) => {
-            const detail = event?.error?.message || event?.error?.name || 'erreur MediaRecorder';
-            setPlayerError(`Échec de l'enregistrement MP4 : ${detail}`);
-          };
-          finalRecorder.onstop = () => {
-            const mp4Blob = new Blob(recordedChunksRef.current, { type: 'video/mp4' });
-            recordedChunksRef.current = [];
-            mediaRecorderRef.current = null;
-            preRollRecorderRef.current = null;
-            captureStartCallbackRef.current = null;
-            capturePlaybackStartedRef.current = false;
-            captureStreamRef.current?.getTracks().forEach((track) => track.stop());
-            captureStreamRef.current = null;
-            if (mp4Blob.size > 0 && mp4Blob.type === 'video/mp4') {
-              downloadBlob(mp4Blob);
-              showToast('Extrait MP4 téléchargé sans conversion.');
-            } else {
-              setPlayerError('Le navigateur a produit un fichier MP4 vide. Vérifiez la compatibilité MP4 de Chrome.');
-            }
-            setIsRecording(false);
-            setRecordingSeqId(null);
-          };
-          finalRecorder.start(200);
-          // L'enregistreur final tourne avant d'arrêter le pré-roll : pas de trou d'image.
-          if (warmupRecorder.state !== 'inactive') warmupRecorder.stop();
-          showToast('Point In atteint : capture MP4 native en cours.');
-        } catch (error) {
-          setPlayerError(`Impossible de démarrer la capture MP4 native : ${error?.message || error}`);
-          stopVideoCapture();
-        }
+        if (!captureMp4Ref.current || captureMp4Ref.current.started) return;
+        captureMp4Ref.current.started = true;
+        captureMp4Ref.current.videoSource.resume();
+        captureMp4Ref.current.audioSource?.resume();
+        showToast('Capture MP4 démarrée au point In.');
       };
 
       videoTrack.onended = () => stopVideoCapture();
@@ -845,36 +851,26 @@ export default function App() {
       setIsLooping(false);
       setRecordingSeqId(seq.id);
       setIsRecording(true);
-
-      warmupRecorder.start(250);
       playerRef.current.playVideo();
       const playingDeadline = Date.now() + 8000;
       while (Date.now() < playingDeadline && playerRef.current.getPlayerState?.() !== 1) {
         await new Promise((resolve) => window.setTimeout(resolve, 50));
       }
-      if (playerRef.current.getPlayerState?.() !== 1) throw new Error('PLAYBACK_START_TIMEOUT');
+      if (playerRef.current.getPlayerState?.() !== 1) throw new Error('La lecture YouTube n’a pas démarré.');
       capturePlaybackStartedRef.current = true;
-      showToast('Préparation du lecteur : capture MP4 au point In.');
-    } catch (err) {
-      try { if (preRollRecorderRef.current?.state !== 'inactive') preRollRecorderRef.current.stop(); } catch {}
+      showToast('Préparation du lecteur avant le point In…');
+    } catch (error) {
+      console.error('Capture MP4 Mediabunny :', error);
+      try { await captureMp4Ref.current?.output.cancel(); } catch {}
+      captureMp4Ref.current = null;
+      capturePlaybackStartedRef.current = false;
+      captureStartCallbackRef.current = null;
       stream?.getTracks().forEach((track) => track.stop());
       captureStreamRef.current = null;
-      mediaRecorderRef.current = null;
-      preRollRecorderRef.current = null;
-      captureStartCallbackRef.current = null;
-      capturePlaybackStartedRef.current = false;
       setIsRecording(false);
       setRecordingSeqId(null);
-      if (err?.name === 'NotAllowedError') return;
-      if (err?.message === 'NATIVE_MP4_UNAVAILABLE') {
-        setPlayerError('Ce navigateur ne propose pas l’enregistrement MP4 natif. Essayez Chrome à jour sur macOS ; aucune conversion bloquante ne sera lancée.');
-      } else if (err?.message === 'SEEK_TIMEOUT') {
-        setPlayerError('Le lecteur n’a pas atteint le point de préchauffage. Réessayez.');
-      } else if (err?.message === 'REGION_CAPTURE_UNAVAILABLE') {
-        setPlayerError('Le recadrage automatique du lecteur n’est pas disponible. Utilisez une version récente de Chrome ou Edge.');
-      } else {
-        setPlayerError(`Impossible de démarrer la capture : ${err?.message || 'erreur inconnue'}.`);
-      }
+      if (error?.name === 'NotAllowedError') return;
+      setPlayerError(`Impossible de préparer la capture MP4 : ${error?.message || error}`);
     }
   };
 
