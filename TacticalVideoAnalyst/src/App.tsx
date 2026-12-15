@@ -173,6 +173,9 @@ export default function App() {
   const captureStreamRef = useRef(null);
   // N'autorise l'arrêt sur le timecode Out qu'après le vrai événement PLAYING de YouTube.
   const capturePlaybackStartedRef = useRef(false);
+  const preRollRecorderRef = useRef(null);
+  const captureStartCallbackRef = useRef(null);
+  const captureMimeTypeRef = useRef('');
 
   // --- État Télestration (Canvas Tactique) ---
   const [isDrawMode, setIsDrawMode] = useState(false);
@@ -306,14 +309,15 @@ export default function App() {
 
           if (seq && time >= seq.endTime) {
             // Arrêt automatique de la capture vidéo à la fin de l'extrait
-            if (
-              isRecording &&
-              recordingSeqId === seq.id &&
-              capturePlaybackStartedRef.current &&
-              time >= seq.startTime - 0.05
-            ) {
-              stopVideoCapture();
-              p.pauseVideo();
+            if (isRecording && recordingSeqId === seq.id && capturePlaybackStartedRef.current) {
+              // Basculer du pré-roll silencieux vers l'enregistrement final exactement au point In.
+              if (time >= seq.startTime && captureStartCallbackRef.current) {
+                captureStartCallbackRef.current();
+              }
+              if (time >= seq.endTime && mediaRecorderRef.current?.state === 'recording') {
+                stopVideoCapture();
+                p.pauseVideo();
+              }
             } else if (isPlaylistMode) {
               const nextSeq = sequences[seqIndex + 1];
               if (nextSeq) {
@@ -712,11 +716,11 @@ export default function App() {
    */
   const startSequenceVideoCapture = async (seq) => {
     if (!navigator.mediaDevices?.getDisplayMedia) {
-      setPlayerError('Votre navigateur ne supporte pas la capture vidéo d’écran (utilisez Chrome, Edge ou Firefox).');
+      setPlayerError('Votre navigateur ne supporte pas la capture vidéo d’écran.');
       return;
     }
     if (!playerRef.current || !ytReady) {
-      setPlayerError('Le lecteur vidéo n’est pas encore prêt. Réessayez dans quelques secondes.');
+      setPlayerError('Le lecteur vidéo n’est pas encore prêt. Réessayez.');
       return;
     }
 
@@ -724,197 +728,121 @@ export default function App() {
     try {
       setPlayerError(null);
       setIsDrawMode(false);
-
-      // Ouvrir la demande de partage immédiatement depuis le clic utilisateur.
       stream = await navigator.mediaDevices.getDisplayMedia({
         video: { displaySurface: 'browser', frameRate: { ideal: 30, max: 60 } },
         audio: true,
         preferCurrentTab: true,
       });
       captureStreamRef.current = stream;
-
       const [videoTrack] = stream.getVideoTracks();
       if (!videoTrack) throw new Error('NO_VIDEO_TRACK');
 
-      // Recadrer strictement sur le lecteur. On refuse la capture pleine page
-      // si Region Capture n'est pas disponible : elle inclurait l'interface.
-      if (
-        !window.CropTarget ||
-        typeof window.CropTarget.fromElement !== 'function' ||
-        typeof videoTrack.cropTo !== 'function' ||
-        !stageWrapperRef.current
-      ) {
+      if (!window.CropTarget || typeof window.CropTarget.fromElement !== 'function' ||
+          typeof videoTrack.cropTo !== 'function' || !stageWrapperRef.current) {
         throw new Error('REGION_CAPTURE_UNAVAILABLE');
       }
       const cropTarget = await window.CropTarget.fromElement(stageWrapperRef.current);
       await videoTrack.cropTo(cropTarget);
 
-      // Pré-roll : démarrer avant le point In, sans refaire de seek après
-      // l'effacement des overlays. Le fichier sera découpé au point In par FFmpeg.
-      // Les overlays déclenchés au lancement restent ainsi dans la partie supprimée.
+      // On préchauffe le lecteur avant In, puis on démarre un NOUVEAU MediaRecorder
+      // au timecode In. Ainsi aucune conversion FFmpeg/WASM n'est nécessaire.
       const preRollLead = 2.5;
       const captureStartTime = Math.max(0, seq.startTime - preRollLead);
-      const preRollSeconds = seq.startTime - captureStartTime;
       capturePlaybackStartedRef.current = false;
       playerRef.current.pauseVideo();
       playerRef.current.seekTo(captureStartTime, true);
       const seekDeadline = Date.now() + 10000;
       let positioned = false;
       while (Date.now() < seekDeadline) {
-        const time = playerRef.current.getCurrentTime?.() ?? 0;
-        if (Math.abs(time - captureStartTime) <= 0.25) {
-          positioned = true;
-          break;
+        if (Math.abs((playerRef.current.getCurrentTime?.() ?? 0) - captureStartTime) <= 0.25) {
+          positioned = true; break;
         }
         await new Promise((resolve) => window.setTimeout(resolve, 50));
       }
       if (!positioned) throw new Error('SEEK_TIMEOUT');
 
-      // MediaRecorder produit un flux WebM continu depuis l'avant-In.
-      // L'enregistrement démarre AVANT playVideo pour ne perdre aucune image.
-      const mimeTypes = [
-        'video/webm;codecs=vp9,opus',
-        'video/webm;codecs=vp8,opus',
-        'video/webm',
+      // MP4 natif d'abord : Chrome récent sait muxer directement le flux.
+      // Aucun fichier intermédiaire WebM, aucun encodeur FFmpeg à télécharger.
+      const mp4Types = [
+        'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+        'video/mp4;codecs=avc1',
+        'video/mp4',
       ];
-      const supportedMime = mimeTypes.find((type) => MediaRecorder.isTypeSupported(type)) || '';
-      if (!supportedMime) throw new Error('NO_SUPPORTED_RECORDING_FORMAT');
-
+      const supportedMime = mp4Types.find((type) => MediaRecorder.isTypeSupported(type));
+      if (!supportedMime) throw new Error('NATIVE_MP4_UNAVAILABLE');
+      captureMimeTypeRef.current = supportedMime;
       recordedChunksRef.current = [];
-      const recorder = new MediaRecorder(stream, supportedMime ? { mimeType: supportedMime } : undefined);
-      mediaRecorderRef.current = recorder;
+      mediaRecorderRef.current = null;
 
-      recorder.ondataavailable = (event) => {
-        if (event.data && event.data.size > 0) recordedChunksRef.current.push(event.data);
+      const safeTitle = (seq.title || 'sequence').toLowerCase()
+        .replace(/[^a-z0-9]+/gi, '-').replace(/(^-|-$)/g, '');
+      const downloadBlob = (blob) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `extrait-${safeTitle || 'sequence'}.mp4`;
+        document.body.appendChild(a);
+        a.click(); a.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 60000);
       };
 
-      recorder.onerror = (event) => {
-        const detail = event?.error?.message || event?.error?.name || 'erreur MediaRecorder non précisée';
-        console.error('Erreur MediaRecorder pendant la capture:', event?.error || event);
-        setPlayerError(`Échec de l’enregistrement vidéo : ${detail}. Vérifiez que l’onglet partagé reste ouvert et relancez la capture.`);
+      // Pré-roll recorder : ses données sont volontairement jetées.
+      const warmupRecorder = new MediaRecorder(stream, { mimeType: supportedMime });
+      preRollRecorderRef.current = warmupRecorder;
+      warmupRecorder.ondataavailable = () => {};
+      warmupRecorder.onerror = (event) => {
+        const detail = event?.error?.message || event?.error?.name || 'erreur MediaRecorder';
+        setPlayerError(`Erreur de préchauffage du lecteur : ${detail}`);
       };
 
-      recorder.onstop = async () => {
-        const webmBlob = new Blob(recordedChunksRef.current, { type: supportedMime || 'video/webm' });
-        recordedChunksRef.current = [];
-        mediaRecorderRef.current = null;
-        capturePlaybackStartedRef.current = false;
-        captureStreamRef.current?.getTracks().forEach((track) => track.stop());
-        captureStreamRef.current = null;
-
-        const safeTitle = (seq.title || 'sequence')
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/gi, '-')
-          .replace(/(^-|-$)/g, '');
-
-        const downloadBlob = (blob, extension) => {
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `extrait-${safeTitle || 'sequence'}.${extension}`;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-        };
-
-        if (!webmBlob.size) {
-          setPlayerError('Le fichier vidéo est vide. Vérifiez le partage de l’onglet puis réessayez.');
-          setIsRecording(false);
-          setRecordingSeqId(null);
-          return;
-        }
-
-        setToastMessage('Préparation du convertisseur MP4…');
-        let ffmpegInstance = null;
-        const withTimeout = (promise, ms, label) => Promise.race([
-          promise,
-          new Promise((_, reject) => window.setTimeout(() => reject(new Error(`${label} : délai dépassé après ${Math.round(ms / 1000)} s`)), ms)),
-        ]);
+      captureStartCallbackRef.current = () => {
+        if (mediaRecorderRef.current || !captureStreamRef.current) return;
         try {
-          const { FFmpeg } = await import('@ffmpeg/ffmpeg');
-          const { fetchFile, toBlobURL } = await import('@ffmpeg/util');
-          const ffmpeg = new FFmpeg();
-          ffmpegInstance = ffmpeg;
-          const targetDuration = Math.max(0.1, seq.endTime - seq.startTime);
-          let lastReportedPercent = 0;
-          ffmpeg.on('progress', ({ progress }) => {
-            // Le WebM de MediaRecorder n'a souvent pas de durée dans ses métadonnées :
-            // FFmpeg.wasm peut alors annoncer 0% même si l'encodage avance.
-            const percent = Math.max(lastReportedPercent, Math.min(99, Math.round(progress * 100)));
-            if (percent > lastReportedPercent) lastReportedPercent = percent;
-            if (percent > 0) setToastMessage(`Conversion MP4 en cours… ${percent}%`);
-          });
-          ffmpeg.on('log', ({ message }) => {
-            console.debug('[FFmpeg]', message);
-            // Progression de secours calculée depuis le timecode de sortie dans les logs.
-            const match = message.match(/time=(\\d{2}):(\\d{2}):(\\d{2}(?:\\.\\d+)?)/);
-            if (match) {
-              const encodedSeconds = Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
-              const percent = Math.max(1, Math.min(99, Math.floor((encodedSeconds / targetDuration) * 100)));
-              if (percent > lastReportedPercent) {
-                lastReportedPercent = percent;
-                setToastMessage(`Conversion MP4 en cours… ${percent}%`);
-              }
+          const finalRecorder = new MediaRecorder(captureStreamRef.current, { mimeType: captureMimeTypeRef.current });
+          mediaRecorderRef.current = finalRecorder;
+          finalRecorder.ondataavailable = (event) => {
+            if (event.data?.size) recordedChunksRef.current.push(event.data);
+          };
+          finalRecorder.onerror = (event) => {
+            const detail = event?.error?.message || event?.error?.name || 'erreur MediaRecorder';
+            setPlayerError(`Échec de l'enregistrement MP4 : ${detail}`);
+          };
+          finalRecorder.onstop = () => {
+            const mp4Blob = new Blob(recordedChunksRef.current, { type: 'video/mp4' });
+            recordedChunksRef.current = [];
+            mediaRecorderRef.current = null;
+            preRollRecorderRef.current = null;
+            captureStartCallbackRef.current = null;
+            capturePlaybackStartedRef.current = false;
+            captureStreamRef.current?.getTracks().forEach((track) => track.stop());
+            captureStreamRef.current = null;
+            if (mp4Blob.size > 0 && mp4Blob.type === 'video/mp4') {
+              downloadBlob(mp4Blob);
+              showToast('Extrait MP4 téléchargé sans conversion.');
+            } else {
+              setPlayerError('Le navigateur a produit un fichier MP4 vide. Vérifiez la compatibilité MP4 de Chrome.');
             }
-          });
-          // Charger les ressources séparément permet d'identifier une panne CDN/Worker.
-          const coreBase = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm';
-          setToastMessage('Chargement du moteur de conversion MP4…');
-          const coreURL = await withTimeout(toBlobURL(`${coreBase}/ffmpeg-core.js`, 'text/javascript'), 45000, 'Chargement FFmpeg JS');
-          const wasmURL = await withTimeout(toBlobURL(`${coreBase}/ffmpeg-core.wasm`, 'application/wasm'), 90000, 'Chargement FFmpeg WASM');
-          await withTimeout(ffmpeg.load({ coreURL, wasmURL }), 90000, 'Initialisation FFmpeg');
-          setToastMessage('Préparation de la vidéo pour conversion MP4…');
-          await withTimeout((async () => {
-            await ffmpeg.writeFile('sequence-input.webm', await fetchFile(webmBlob));
-          })(), 60000, 'Préparation du fichier');
-          setToastMessage('Encodage MP4 démarré… calcul de la progression');
-          await withTimeout(ffmpeg.exec([
-            '-i', 'sequence-input.webm',
-            '-ss', preRollSeconds.toFixed(3),
-            '-t', (seq.endTime - seq.startTime).toFixed(3),
-            '-map', '0:v:0',
-            '-map', '0:a?',
-            '-c:v', 'libx264',
-            '-preset', 'ultrafast',
-            '-crf', '23',
-            '-pix_fmt', 'yuv420p',
-            '-c:a', 'aac',
-            '-b:a', '128k',
-            '-movflags', '+faststart',
-            'sequence-output.mp4',
-          ]), 180000, 'Encodage MP4');
-          const output = await ffmpeg.readFile('sequence-output.mp4');
-          const mp4Bytes = typeof output === 'string' ? new TextEncoder().encode(output) : output;
-          const mp4Blob = new Blob([mp4Bytes], { type: 'video/mp4' });
-          if (!mp4Blob.size) throw new Error('Le fichier MP4 généré est vide.');
-          downloadBlob(mp4Blob, 'mp4');
-          showToast('Séquence complète téléchargée en MP4');
-        } catch (conversionError) {
-          console.error('Conversion MP4 impossible :', conversionError);
-          const detail = conversionError instanceof Error ? conversionError.message : String(conversionError);
-          downloadBlob(webmBlob, 'webm');
-          setPlayerError(`Conversion MP4 impossible : ${detail}. Le WebM original a été téléchargé en secours.`);
-        } finally {
-          try { ffmpegInstance?.terminate(); } catch (terminateError) { console.warn('Arrêt FFmpeg :', terminateError); }
-          setIsRecording(false);
-          setRecordingSeqId(null);
+            setIsRecording(false);
+            setRecordingSeqId(null);
+          };
+          finalRecorder.start(200);
+          // L'enregistreur final tourne avant d'arrêter le pré-roll : pas de trou d'image.
+          if (warmupRecorder.state !== 'inactive') warmupRecorder.stop();
+          showToast('Point In atteint : capture MP4 native en cours.');
+        } catch (error) {
+          setPlayerError(`Impossible de démarrer la capture MP4 native : ${error?.message || error}`);
+          stopVideoCapture();
         }
       };
 
-      videoTrack.onended = () => {
-        if (mediaRecorderRef.current?.state === 'recording') stopVideoCapture();
-      };
-
+      videoTrack.onended = () => stopVideoCapture();
       setActiveSequenceId(seq.id);
       setIsPlaylistMode(false);
       setIsLooping(false);
       setRecordingSeqId(seq.id);
       setIsRecording(true);
 
-      // Le point In est atteint pendant que l'enregistrement tourne déjà.
-      // L'arrêt automatique n'est armé qu'à la confirmation PLAYING du lecteur.
-      recorder.start(250);
+      warmupRecorder.start(250);
       playerRef.current.playVideo();
       const playingDeadline = Date.now() + 8000;
       while (Date.now() < playingDeadline && playerRef.current.getPlayerState?.() !== 1) {
@@ -922,21 +850,26 @@ export default function App() {
       }
       if (playerRef.current.getPlayerState?.() !== 1) throw new Error('PLAYBACK_START_TIMEOUT');
       capturePlaybackStartedRef.current = true;
-      showToast('Pré-enregistrement actif : découpage automatique au point In et au point Out.');
+      showToast('Préparation du lecteur : capture MP4 au point In.');
     } catch (err) {
+      try { if (preRollRecorderRef.current?.state !== 'inactive') preRollRecorderRef.current.stop(); } catch {}
       stream?.getTracks().forEach((track) => track.stop());
       captureStreamRef.current = null;
       mediaRecorderRef.current = null;
+      preRollRecorderRef.current = null;
+      captureStartCallbackRef.current = null;
       capturePlaybackStartedRef.current = false;
       setIsRecording(false);
       setRecordingSeqId(null);
       if (err?.name === 'NotAllowedError') return;
-      if (err?.message === 'SEEK_TIMEOUT') {
-        setPlayerError('Le lecteur n’a pas atteint précisément le début de la séquence. Réessayez.');
+      if (err?.message === 'NATIVE_MP4_UNAVAILABLE') {
+        setPlayerError('Ce navigateur ne propose pas l’enregistrement MP4 natif. Essayez Chrome à jour sur macOS ; aucune conversion bloquante ne sera lancée.');
+      } else if (err?.message === 'SEEK_TIMEOUT') {
+        setPlayerError('Le lecteur n’a pas atteint le point de préchauffage. Réessayez.');
       } else if (err?.message === 'REGION_CAPTURE_UNAVAILABLE') {
-        setPlayerError('Le recadrage automatique du lecteur n’est pas disponible dans ce navigateur. Utilisez une version récente de Chrome ou Edge.');
+        setPlayerError('Le recadrage automatique du lecteur n’est pas disponible. Utilisez une version récente de Chrome ou Edge.');
       } else {
-        setPlayerError(`Impossible de démarrer la capture : ${err?.message || 'erreur inconnue'}. Vérifiez le partage de l’onglet puis réessayez.`);
+        setPlayerError(`Impossible de démarrer la capture : ${err?.message || 'erreur inconnue'}.`);
       }
     }
   };
