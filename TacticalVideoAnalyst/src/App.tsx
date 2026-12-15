@@ -308,18 +308,17 @@ export default function App() {
           const seqIndex = sequences.findIndex((s) => s.id === activeSequenceId);
           const seq = sequences[seqIndex];
 
-          if (seq && time >= seq.endTime) {
-            // Arrêt automatique de la capture vidéo à la fin de l'extrait
+          if (seq) {
+            // Capture MP4 : le pré-roll est ignoré, l'encodage démarre au point In.
             if (isRecording && recordingSeqId === seq.id && capturePlaybackStartedRef.current) {
-              // Basculer du pré-roll silencieux vers l'enregistrement final exactement au point In.
               if (time >= seq.startTime && captureStartCallbackRef.current) {
                 captureStartCallbackRef.current();
               }
-              if (time >= seq.endTime && mediaRecorderRef.current?.state === 'recording') {
+              if (time >= seq.endTime) {
                 stopVideoCapture();
                 p.pauseVideo();
               }
-            } else if (isPlaylistMode) {
+            } else if (time >= seq.endTime && isPlaylistMode) {
               const nextSeq = sequences[seqIndex + 1];
               if (nextSeq) {
                 setActiveSequenceId(nextSeq.id);
@@ -331,7 +330,7 @@ export default function App() {
                 p.pauseVideo();
                 setIsPlaylistMode(false);
               }
-            } else if (isLooping) {
+            } else if (time >= seq.endTime && isLooping) {
               p.seekTo(seq.startTime, true);
             }
           }
