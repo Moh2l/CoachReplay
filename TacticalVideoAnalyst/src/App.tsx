@@ -749,48 +749,36 @@ export default function App() {
       const cropTarget = await window.CropTarget.fromElement(stageWrapperRef.current);
       await videoTrack.cropTo(cropTarget);
 
-      // Lancer d'abord la lecture et laisser disparaître les surimpressions
-      // natives YouTube (titre, logo, icône lecture/pause, partager/à regarder).
-      // On bloque aussi les interactions souris avec l'iframe pendant la capture.
+      // Pré-roll : démarrer avant le point In, sans refaire de seek après
+      // l'effacement des overlays. Le fichier sera découpé au point In par FFmpeg.
+      // Les overlays déclenchés au lancement restent ainsi dans la partie supprimée.
+      const preRollLead = 2.5;
+      const captureStartTime = Math.max(0, seq.startTime - preRollLead);
+      const preRollSeconds = seq.startTime - captureStartTime;
       capturePlaybackStartedRef.current = false;
       playerRef.current.pauseVideo();
-      playerRef.current.seekTo(seq.startTime, true);
-      const initialSeekDeadline = Date.now() + 10000;
-      let initiallyPositioned = false;
-      while (Date.now() < initialSeekDeadline) {
+      playerRef.current.seekTo(captureStartTime, true);
+      const seekDeadline = Date.now() + 10000;
+      let positioned = false;
+      while (Date.now() < seekDeadline) {
         const time = playerRef.current.getCurrentTime?.() ?? 0;
-        if (Math.abs(time - seq.startTime) <= 0.25) {
-          initiallyPositioned = true;
+        if (Math.abs(time - captureStartTime) <= 0.25) {
+          positioned = true;
           break;
         }
         await new Promise((resolve) => window.setTimeout(resolve, 50));
       }
-      if (!initiallyPositioned) throw new Error('SEEK_TIMEOUT');
+      if (!positioned) throw new Error('SEEK_TIMEOUT');
 
-      playerRef.current.playVideo();
-      const playingDeadline = Date.now() + 8000;
-      while (Date.now() < playingDeadline && playerRef.current.getPlayerState?.() !== 1) {
-        await new Promise((resolve) => window.setTimeout(resolve, 50));
-      }
-      if (playerRef.current.getPlayerState?.() !== 1) throw new Error('PLAYBACK_START_TIMEOUT');
-
-      // Laisser les overlays YouTube s'effacer avant le vrai début de capture.
-      await new Promise((resolve) => window.setTimeout(resolve, 1800));
-      playerRef.current.seekTo(seq.startTime, true);
-      const finalSeekDeadline = Date.now() + 8000;
-      let finallyPositioned = false;
-      while (Date.now() < finalSeekDeadline) {
-        const time = playerRef.current.getCurrentTime?.() ?? 0;
-        if (Math.abs(time - seq.startTime) <= 0.25 && playerRef.current.getPlayerState?.() === 1) {
-          finallyPositioned = true;
-          break;
-        }
-        await new Promise((resolve) => window.setTimeout(resolve, 40));
-      }
-      if (!finallyPositioned) throw new Error('FINAL_SEEK_TIMEOUT');
-
-      // MediaRecorder produit un flux WebM stable, ensuite converti en MP4
-      // dans le navigateur avec FFmpeg.wasm.
+      // MediaRecorder produit un flux WebM continu depuis l'avant-In.
+      // L'enregistrement démarre AVANT playVideo pour ne perdre aucune image.
+      const mimeTypes = [
+        'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=vp8,opus',
+        'video/webm',
+      ];
+      const supportedMime = mimeTypes.find((type) => MediaRecorder.isTypeSupported(type)) || '';
+      if (!supportedMime) throw new Error('NO_SUPPORTED_RECORDING_FORMAT');
       const mimeTypes = [
         'video/webm;codecs=vp9,opus',
         'video/webm;codecs=vp8,opus',
@@ -859,6 +847,8 @@ export default function App() {
           await ffmpeg.writeFile('sequence-input.webm', await fetchFile(webmBlob));
           await ffmpeg.exec([
             '-i', 'sequence-input.webm',
+            '-ss', preRollSeconds.toFixed(3),
+            '-t', (seq.endTime - seq.startTime).toFixed(3),
             '-map', '0:v:0',
             '-map', '0:a?',
             '-c:v', 'libx264',
@@ -898,11 +888,17 @@ export default function App() {
       setRecordingSeqId(seq.id);
       setIsRecording(true);
 
-      // La lecture est déjà active et les overlays YouTube ont eu le temps
-      // de disparaître. On démarre REC exactement après le repositionnement sur In.
+      // Le point In est atteint pendant que l'enregistrement tourne déjà.
+      // L'arrêt automatique n'est armé qu'à la confirmation PLAYING du lecteur.
       recorder.start(250);
+      playerRef.current.playVideo();
+      const playingDeadline = Date.now() + 8000;
+      while (Date.now() < playingDeadline && playerRef.current.getPlayerState?.() !== 1) {
+        await new Promise((resolve) => window.setTimeout(resolve, 50));
+      }
+      if (playerRef.current.getPlayerState?.() !== 1) throw new Error('PLAYBACK_START_TIMEOUT');
       capturePlaybackStartedRef.current = true;
-      showToast('Enregistrement démarré au timecode de début. Arrêt automatique au timecode de fin.');
+      showToast('Pré-enregistrement actif : découpage automatique au point In et au point Out.');
     } catch (err) {
       stream?.getTracks().forEach((track) => track.stop());
       captureStreamRef.current = null;
