@@ -779,13 +779,6 @@ export default function App() {
       ];
       const supportedMime = mimeTypes.find((type) => MediaRecorder.isTypeSupported(type)) || '';
       if (!supportedMime) throw new Error('NO_SUPPORTED_RECORDING_FORMAT');
-      const mimeTypes = [
-        'video/webm;codecs=vp9,opus',
-        'video/webm;codecs=vp8,opus',
-        'video/webm',
-      ];
-      const supportedMime = mimeTypes.find((type) => MediaRecorder.isTypeSupported(type)) || '';
-      if (!supportedMime) throw new Error('NO_SUPPORTED_RECORDING_FORMAT');
 
       recordedChunksRef.current = [];
       const recorder = new MediaRecorder(stream, supportedMime ? { mimeType: supportedMime } : undefined);
