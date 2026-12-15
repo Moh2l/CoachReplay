@@ -836,11 +836,28 @@ export default function App() {
           const { fetchFile, toBlobURL } = await import('@ffmpeg/util');
           const ffmpeg = new FFmpeg();
           ffmpegInstance = ffmpeg;
+          const targetDuration = Math.max(0.1, seq.endTime - seq.startTime);
+          let lastReportedPercent = 0;
           ffmpeg.on('progress', ({ progress }) => {
-            const percent = Math.max(0, Math.min(100, Math.round(progress * 100)));
-            setToastMessage(`Conversion MP4 en cours… ${percent}%`);
+            // Le WebM de MediaRecorder n'a souvent pas de durée dans ses métadonnées :
+            // FFmpeg.wasm peut alors annoncer 0% même si l'encodage avance.
+            const percent = Math.max(lastReportedPercent, Math.min(99, Math.round(progress * 100)));
+            if (percent > lastReportedPercent) lastReportedPercent = percent;
+            if (percent > 0) setToastMessage(`Conversion MP4 en cours… ${percent}%`);
           });
-          ffmpeg.on('log', ({ message }) => console.debug('[FFmpeg]', message));
+          ffmpeg.on('log', ({ message }) => {
+            console.debug('[FFmpeg]', message);
+            // Progression de secours calculée depuis le timecode de sortie dans les logs.
+            const match = message.match(/time=(\\d{2}):(\\d{2}):(\\d{2}(?:\\.\\d+)?)/);
+            if (match) {
+              const encodedSeconds = Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
+              const percent = Math.max(1, Math.min(99, Math.floor((encodedSeconds / targetDuration) * 100)));
+              if (percent > lastReportedPercent) {
+                lastReportedPercent = percent;
+                setToastMessage(`Conversion MP4 en cours… ${percent}%`);
+              }
+            }
+          });
           // Charger les ressources séparément permet d'identifier une panne CDN/Worker.
           const coreBase = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm';
           setToastMessage('Chargement du moteur de conversion MP4…');
@@ -851,7 +868,7 @@ export default function App() {
           await withTimeout((async () => {
             await ffmpeg.writeFile('sequence-input.webm', await fetchFile(webmBlob));
           })(), 60000, 'Préparation du fichier');
-          setToastMessage('Conversion MP4 en cours… 0%');
+          setToastMessage('Encodage MP4 démarré… calcul de la progression');
           await withTimeout(ffmpeg.exec([
             '-i', 'sequence-input.webm',
             '-ss', preRollSeconds.toFixed(3),
