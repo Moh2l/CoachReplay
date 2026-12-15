@@ -697,16 +697,20 @@ export default function App() {
    */
   const stopVideoCapture = useCallback(() => {
     capturePlaybackStartedRef.current = false;
+    captureStartCallbackRef.current = null;
     const recorder = mediaRecorderRef.current;
+    const warmupRecorder = preRollRecorderRef.current;
     if (recorder && recorder.state !== 'inactive') {
-      // Ne pas arrêter les pistes ici : MediaRecorder doit d'abord émettre son dernier bloc.
+      // L'enregistreur final doit émettre son dernier fragment MP4 avant fermeture.
       recorder.stop();
     } else {
+      try { if (warmupRecorder && warmupRecorder.state !== 'inactive') warmupRecorder.stop(); } catch {}
+      preRollRecorderRef.current = null;
       captureStreamRef.current?.getTracks().forEach((track) => track.stop());
       captureStreamRef.current = null;
+      setIsRecording(false);
+      setRecordingSeqId(null);
     }
-    setIsRecording(false);
-    setRecordingSeqId(null);
   }, []);
 
   /**
