@@ -62,7 +62,7 @@ export default function V2App(){
   finally{session.stream.getTracks().forEach((t:MediaStreamTrack)=>t.stop());clipCapture.current=null;setCaptureClipId(null)}
  };
  const startClipCapture=async(c:Clip)=>{
-  if(c.source!=='youtube'||!ytPlayer.current||!playerWrap.current){notify('Cette capture est disponible pour les séquences YouTube.');return}
+  if(c.source!=='youtube'||!ytPlayer.current||!playerWrap.current){notify('Cette capture est disponible pour les séquences YouTube.');return}if(!c.youtubeId||c.youtubeId!==youtubeId){notify('Charge d’abord la vidéo YouTube correspondant à cette séquence.');return}
   if(!navigator.mediaDevices?.getDisplayMedia){notify('Le navigateur ne permet pas la capture d’écran vidéo.');return}
   if(!(window as any).CropTarget||typeof (window as any).CropTarget.fromElement!=='function'){notify('La capture recadrée nécessite Chrome ou Edge récent sur ordinateur.');return}
   let shared:MediaStream|null=null;let output:any=null;
