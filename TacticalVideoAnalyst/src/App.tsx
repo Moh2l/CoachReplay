@@ -783,10 +783,21 @@ export default function App() {
         format: new Mp4OutputFormat({ fastStart: 'in-memory' }),
         target: new BufferTarget(),
       });
+      // Le partage d'écran peut fournir du 4K ultrawide (ici 4146x2332).
+      // On normalise en 1080p et on force un profil H.264 largement supporté
+      // pour éviter les configurations High Profile / Level 6 refusées par WebCodecs.
       const videoSource = new MediaStreamVideoTrackSource(videoTrack, {
         codec: 'avc',
-        quality: new Quality('high'),
+        fullCodecString: 'avc1.420028',
+        quality: new Quality({ bitrate: 6000000 }),
         latencyMode: 'realtime',
+        hardwareAcceleration: 'prefer-software',
+        transform: {
+          width: 1920,
+          height: 1080,
+          fit: 'contain',
+          frameRate: 30,
+        },
       });
       videoSource.pause();
       output.addVideoTrack(videoSource, { frameRate: 30 });
