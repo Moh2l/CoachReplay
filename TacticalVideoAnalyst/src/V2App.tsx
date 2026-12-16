@@ -179,7 +179,7 @@ const exportClip=(c:Clip)=>{if(c.blob){download(c.blob,safe(c.name)+'.webm');ret
    </aside>
    </>}
   </main>
-  <footer className="v2-footer"><span>TACTICAL VIDEO ANALYST · BÊTA V2</span><span>Direct · Replay · YouTube · iPad · Ordinateur · Smartphone</span></footer>
+
   {notice&&<div className="v2-toast">{notice}</div>}
  </div>
 }
