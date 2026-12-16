@@ -202,3 +202,33 @@
 .v2-auth-link{border:0;background:transparent;color:#68d5bc;font:600 12px 'DM Sans';padding:9px;cursor:pointer}
 .v2-auth-error{color:#ff9b9b;font-size:12px;line-height:1.5;margin:0}
 @media(max-width:520px){.v2-auth-screen{padding:18px 14px;align-items:center}.v2-auth-card{padding:25px 21px;border-radius:18px;gap:16px}.v2-auth-brand{font-size:11px}}
+
+
+/* TactiCUT account menu and settings drawer */
+.v2-top-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-left:auto}
+.v2-menu-trigger{width:42px;height:42px;display:grid;place-items:center;border:1px solid #30475f;border-radius:11px;background:#12243a;color:#dceaf7;cursor:pointer;transition:background .18s,border-color .18s}
+.v2-menu-trigger:hover{background:#19334c;border-color:#3e7895}
+.v2-menu-trigger svg{width:20px;height:20px}
+.v2-menu-backdrop{position:fixed;inset:0;z-index:1200;display:flex;justify-content:flex-end;background:rgba(1,7,14,.68);backdrop-filter:blur(5px)}
+.v2-menu-drawer{width:min(380px,88vw);height:100%;box-sizing:border-box;padding:24px;overflow:auto;background:linear-gradient(160deg,#102338,#091522 78%);border-left:1px solid #2b435a;box-shadow:-20px 0 60px #0008;animation:v2-drawer-in .2s ease-out}
+@keyframes v2-drawer-in{from{transform:translateX(24px);opacity:.7}to{transform:translateX(0);opacity:1}}
+.v2-menu-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:22px;border-bottom:1px solid #263c52}
+.v2-menu-head .v2-eyebrow{margin-bottom:5px}
+.v2-menu-head strong{display:block;color:#f0f6fc;font-size:21px;letter-spacing:-.4px}
+.v2-menu-close{width:36px;height:36px;display:grid;place-items:center;border:1px solid #30475f;border-radius:9px;background:#13263a;color:#c5d6e6;cursor:pointer}
+.v2-menu-close svg{width:18px;height:18px}
+.v2-menu-item{width:100%;display:flex;align-items:center;gap:12px;margin-top:18px;padding:15px;border:1px solid #2c435a;border-radius:11px;background:#11243a;color:#e5f0fa;text-align:left;font-size:14px;font-weight:650;cursor:pointer}
+.v2-menu-item>svg{width:19px;height:19px;color:#6dc9e7}
+.v2-menu-chevron{margin-left:auto;color:#8da5bc;font-size:24px;font-weight:400}
+.v2-menu-back{margin-top:17px;padding:7px 0;border:0;background:transparent;color:#82cde8;font-size:12px;font-weight:650;cursor:pointer}
+.v2-settings-section{margin-top:22px}
+.v2-settings-label{display:block;margin-bottom:12px;color:#7992aa;font:10px 'DM Mono';letter-spacing:1.3px}
+.v2-settings-account{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #2b4259;border-radius:11px;background:#0d1b2b}
+.v2-settings-avatar{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border-radius:50%;background:#16425a;color:#9be5f6;font-weight:800;font-size:16px}
+.v2-settings-account>div{min-width:0;display:flex;flex-direction:column;gap:4px}
+.v2-settings-account strong{color:#eaf3fb;font-size:12px}
+.v2-settings-account span:not(.v2-settings-avatar){overflow-wrap:anywhere;color:#9db1c5;font-size:11px}
+.v2-logout-button{width:100%;display:flex;align-items:center;justify-content:center;gap:9px;margin-top:14px;padding:12px;border:1px solid #70404b;border-radius:10px;background:#321c28;color:#ffc1c8;font-size:13px;font-weight:700;cursor:pointer}
+.v2-logout-button:hover{background:#48232f}
+.v2-logout-button svg{width:17px;height:17px}
+@media(max-width:760px){.v2-menu-trigger{width:38px;height:38px}.v2-top-actions{gap:7px}.v2-top-match .v2-top-actions{gap:6px}.v2-menu-drawer{padding:20px}.v2-top-match .v2-back-matches{margin:0}}
