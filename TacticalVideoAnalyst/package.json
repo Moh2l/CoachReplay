@@ -14,7 +14,8 @@
     "react-dom": "^18.3.1",
     "@ffmpeg/ffmpeg": "^0.12.15",
     "@ffmpeg/util": "^0.12.2",
-    "mediabunny": "^1.66.7"
+    "mediabunny": "^1.66.7",
+    "@supabase/supabase-js": "2.90.1"
   },
   "devDependencies": {
     "@types/react": "^18.3.18",
