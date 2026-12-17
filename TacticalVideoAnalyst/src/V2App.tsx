@@ -246,7 +246,7 @@ const exportClip=(c:Clip)=>{if(c.blob){download(c.blob,safe(c.name)+'.webm');ret
     </div>
     <div className="v2-workspace-note"><b>{matchClips.length} clip{matchClips.length>1?'s':''} disponible{matchClips.length>1?'s':''} pour ce match</b><p>La bibliothèque de séquences restera la source de tes présentations. Les clips et leurs futures annotations seront réutilisables dans plusieurs supports.</p></div>
    </section>}
-}
+   </>
   </main>
 
   </>}
