@@ -159,11 +159,11 @@ const exportClip=(c:Clip)=>{if(c.blob){download(c.blob,safe(c.name)+'.webm');ret
    let clipBlob=c.blob;
    if(!clipBlob&&c.storagePath&&supabase){notify('Récupération du clip depuis le serveur…');const {data,error}=await supabase.storage.from('tva-clips').download(c.storagePath);if(error)throw error;if(data){clipBlob=data;setClips(old=>old.map(x=>x.id===c.id?{...x,blob:data}:x))}}
    if(!clipBlob&&c.source==='live')clipBlob=await readClipBlob(c.id)||undefined;
-   if(clipBlob){const url=URL.createObjectURL(clipBlob);pendingClipPlayback.current={start:0,end:clipBlob.duration||c.end-c.start,standalone:true};setFileUrl(old=>{if(old)URL.revokeObjectURL(old);return url});setFileName(c.name);setSource('file');setCurrentTime(0);setDuration(c.end-c.start);return}
+   if(clipBlob){const url=URL.createObjectURL(clipBlob);pendingClipPlayback.current={start:0,end:c.end-c.start,standalone:true};setFileUrl(old=>{if(old)URL.revokeObjectURL(old);return url});setFileName(c.name);setSource('file');setCurrentTime(0);setDuration(c.end-c.start);return}
    if(c.source==='file'){
-    const matchId=c.matchId||activeMatchId;const match=matches.find(m=>m.id===matchId);
-    if(!fileUrl||fileName!==(match?.videoName||'Vidéo du match')){if(!matchId)throw new Error('Match vidéo introuvable.');notify('Chargement de la vidéo du match…');const original=await readMatchVideo(matchId);if(!original)throw new Error('La vidéo source n’est pas disponible sur cet appareil.');const url=URL.createObjectURL(original);setFileUrl(old=>{if(old)URL.revokeObjectURL(old);return url});setFileName(match?.videoName||'Vidéo du match')}
-    pendingClipPlayback.current={start:c.start,end:c.end,standalone:false};setSource('file');return;
+    const matchId=c.matchId||activeMatchId;const match=matches.find(m=>m.id===matchId);const reload=!fileUrl||fileName!==(match?.videoName||'Vidéo du match');
+    if(reload){if(!matchId)throw new Error('Match vidéo introuvable.');notify('Chargement de la vidéo du match…');const original=await readMatchVideo(matchId);if(!original)throw new Error('La vidéo source n’est pas disponible sur cet appareil.');const url=URL.createObjectURL(original);setFileUrl(old=>{if(old)URL.revokeObjectURL(old);return url});setFileName(match?.videoName||'Vidéo du match')}
+    pendingClipPlayback.current={start:c.start,end:c.end,standalone:false};setSource('file');if(!reload)finishPendingClipPlayback();return;
    }
    if(c.source==='youtube'){
     pendingClipPlayback.current={start:c.start,end:c.end,standalone:false};const id=c.youtubeId||activeMatch?.youtubeId;if(!id)throw new Error('Lien YouTube du match introuvable.');if(id!==youtubeId||source!=='youtube'){setYoutubeId(id);setSource('youtube')}else finishPendingClipPlayback();if(!ytReady.current)notify('Chargement du lecteur vidéo…');return;
