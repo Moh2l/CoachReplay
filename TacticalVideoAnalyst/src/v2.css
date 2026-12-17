@@ -364,3 +364,67 @@
 .v2-workspace-coming{margin-top:12px;margin-bottom:40px}
 @media(max-width:900px){.v2-workspace-picker-grid{grid-template-columns:1fr}.v2-workspace-card{min-height:0}.v2-workspace-picker{margin:20px auto 36px}.v2-workspace-picker-head{padding:19px}.v2-layout.v2-match-pages{width:calc(100% - 24px);margin:18px auto}}
 @media(max-width:520px){.v2-workspace-card{padding:18px}.v2-workspace-picker-head h1{font-size:24px}}
+
+/* TactiCUT telestrator workspace */
+.v2-analysis-workspace{width:min(1480px,96%);margin:22px auto 44px}
+.v2-analysis-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:0 0 18px;padding:22px 24px;border:1px solid #263d55;border-radius:15px;background:linear-gradient(120deg,#10283c,#0b1725)}
+.v2-analysis-heading h1{margin:5px 0 7px;color:#eff7ff;font-size:clamp(23px,3vw,31px);letter-spacing:-.7px}
+.v2-analysis-heading p{max-width:760px;margin:0;color:#9eb3c8;font-size:12px;line-height:1.65}
+.v2-analysis-count{flex:none;padding:7px 11px;border:1px solid #2d4960;border-radius:8px;color:#b9d1e4;background:#0b1b2b;font-size:11px}
+.v2-analysis-empty{min-height:320px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;border:1px dashed #294158;border-radius:14px;background:#0b1725;text-align:center;color:#80c8e9}
+.v2-analysis-empty b{color:#eaf3fb;font-size:17px}
+.v2-analysis-empty p{max-width:420px;margin:0 16px 6px;color:#9db1c5;font-size:12px;line-height:1.6}
+.v2-analysis-grid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px;align-items:start}
+.v2-analysis-editor{min-width:0;display:flex;flex-direction:column;gap:10px}
+.v2-analysis-toolbar{display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid #263b51;border-radius:12px;background:#0d1b2a}
+.v2-analysis-toolgroup,.v2-analysis-settings{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.v2-analysis-toolgroup button,.v2-analysis-settings>button{min-height:34px;display:flex;align-items:center;justify-content:center;gap:7px;padding:6px 10px;border:1px solid #293e53;border-radius:8px;background:#111f2f;color:#afc2d4;font-size:11px;cursor:pointer;transition:.15s}
+.v2-analysis-toolgroup button:hover,.v2-analysis-settings>button:hover{border-color:#4a8eb2;color:#fff}
+.v2-analysis-toolgroup button.active,.v2-analysis-toolgroup button.selected{border-color:#3999c3;background:#12334a;color:#83d7fa}
+.v2-analysis-toolgroup button small{font-size:10px}
+.v2-tool-glyph{font-size:17px;line-height:1}
+.v2-analysis-settings{padding-top:9px;border-top:1px solid #203448}
+.v2-analysis-colors{display:flex;align-items:center;gap:8px;padding:0 8px}
+.v2-analysis-colors button{width:18px;height:18px;border:2px solid #0d1b2a;border-radius:50%;box-shadow:0 0 0 1px #52667b;cursor:pointer}
+.v2-analysis-colors button.selected{box-shadow:0 0 0 2px #e6f4ff}
+.v2-analysis-settings label{display:flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid #293e53;border-radius:7px;color:#9db2c5;font-size:10px}
+.v2-analysis-settings select{max-width:78px;border:0;outline:0;background:#111f2f;color:#e5f1fb;font-size:10px}
+.v2-analysis-settings>button:disabled{opacity:.35;cursor:not-allowed}
+.v2-polygon-hint{padding:8px 11px;border:1px solid #6d5824;border-radius:8px;background:#2a2415;color:#f7d98a;font-size:11px}
+.v2-analysis-stage{position:relative;width:100%;overflow:hidden;border:1px solid #294158;border-radius:12px;background:#02060b;isolation:isolate}
+.v2-analysis-stage>video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+.v2-analysis-stage>.v2-youtube{position:absolute;inset:0;width:100%;height:100%}
+.v2-annotation-overlay{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;overflow:visible}
+.v2-annotation-overlay.drawing{pointer-events:auto;touch-action:none;cursor:crosshair}
+.v2-analysis-draw-indicator{position:absolute;z-index:7;top:10px;left:10px;padding:6px 9px;border:1px solid #8a702d;border-radius:6px;background:#302812e8;color:#ffe08b;font-size:9px;font-weight:800;letter-spacing:.08em;pointer-events:none}
+.v2-analysis-playerbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 11px;border:1px solid #263b51;border-radius:10px;background:#0d1b2a}
+.v2-analysis-timecode{padding:6px 9px;border:1px solid #3a4b5c;border-radius:7px;background:#07111d;color:#f4c968;font:700 12px ui-monospace,monospace}
+.v2-analysis-transport{display:flex;align-items:center;gap:6px;flex:1}
+.v2-analysis-transport button{display:flex;align-items:center;gap:5px;padding:7px 9px;border:1px solid #2a4055;border-radius:7px;background:#142437;color:#c5d5e4;font-size:10px;cursor:pointer}
+.v2-analysis-finish{display:flex;align-items:center;gap:6px;padding:8px 11px;border:1px solid #287b61;border-radius:8px;background:#15543f;color:#d9fff1;font-size:10px;font-weight:750;cursor:pointer}
+.v2-analysis-finish:disabled{opacity:.35;cursor:not-allowed}
+.v2-analysis-annotation-list,.v2-analysis-clips{min-width:0;padding:13px;border:1px solid #263b51;border-radius:11px;background:#0d1b2a}
+.v2-analysis-list-head,.v2-analysis-clips-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;color:#e8f2fb;font-size:12px}
+.v2-analysis-list-head span,.v2-analysis-clips-head span{color:#8fa9bd;font-size:10px}
+.v2-analysis-list-empty{margin:0;color:#849caf;font-size:11px;line-height:1.6}
+.v2-analysis-annotations{display:flex;flex-direction:column;gap:5px}
+.v2-analysis-annotations>div{display:flex;align-items:center;gap:9px;padding:7px 8px;border:1px solid #203448;border-radius:8px;background:#091522}
+.v2-analysis-annotations>div.visible{border-color:#987c3c;background:#211e16}
+.v2-annotation-dot{width:9px;height:9px;flex:none;border-radius:50%}
+.v2-analysis-annotations>div>button:nth-child(2){min-width:0;flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;background:none;color:#dce8f3;text-align:left;cursor:pointer}
+.v2-analysis-annotations b{font-size:10px}
+.v2-analysis-annotations small{color:#91a7bb;font:10px ui-monospace,monospace}
+.v2-analysis-annotations>div>button:last-child{display:grid;place-items:center;padding:5px;border:0;background:none;color:#8498aa;cursor:pointer}
+.v2-analysis-annotations>div>button:last-child:hover{color:#ff8585}
+.v2-analysis-clips{position:sticky;top:82px;display:flex;flex-direction:column;gap:7px;max-height:calc(100vh - 110px);overflow:auto}
+.v2-analysis-clips>button{display:flex;align-items:center;gap:9px;width:100%;padding:10px;border:1px solid #20364b;border-radius:9px;background:#091522;color:#e4eef8;text-align:left;cursor:pointer}
+.v2-analysis-clips>button.active{border-color:#3a9bc3;background:#102b40}
+.v2-analysis-clip-play{width:29px;height:29px;display:grid;place-items:center;flex:none;border-radius:8px;background:#15334a;color:#78cffa}
+.v2-analysis-clips>button>span:nth-child(2){min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
+.v2-analysis-clips>button b{overflow:hidden;color:#e8f3fc;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.v2-analysis-clips>button small{color:#9cb2c6;font:10px ui-monospace,monospace}
+.v2-analysis-clips>button em{overflow:hidden;color:#7cb9d8;font-size:9px;font-style:normal;text-overflow:ellipsis;white-space:nowrap}
+.v2-analysis-clip-count{min-width:21px;padding:4px;border-radius:6px;background:#172b3d;color:#a9c2d5;font-size:10px;text-align:center}
+@media(max-width:980px){.v2-analysis-grid{grid-template-columns:minmax(0,1fr) 240px}.v2-analysis-clips{top:72px}}
+@media(max-width:760px){.v2-analysis-workspace{width:calc(100% - 20px);margin:14px auto 30px}.v2-analysis-grid{grid-template-columns:1fr}.v2-analysis-clips{position:static;max-height:320px;order:2}.v2-analysis-heading{padding:17px;align-items:flex-start}.v2-analysis-toolbar{padding:9px}.v2-analysis-toolgroup button{padding:6px 8px}.v2-analysis-settings{gap:7px}.v2-analysis-playerbar{gap:7px}.v2-analysis-finish{margin-left:auto}}
+@media(max-width:480px){.v2-analysis-heading{flex-direction:column;gap:10px}.v2-analysis-settings label{font-size:9px}.v2-analysis-transport button{padding:6px 7px;font-size:9px}.v2-analysis-timecode{font-size:11px}}
