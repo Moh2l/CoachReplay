@@ -255,3 +255,22 @@
 .v2-settings-account-page{padding:17px}
 .v2-settings-card .v2-logout-button{max-width:240px}
 @media(max-width:760px){.v2-top-leading{gap:9px}.v2-top-leading .v2-menu-trigger{flex-basis:38px;width:38px;height:38px}.v2-top-leading .v2-brand{gap:8px}.v2-settings-page{padding:24px 16px}.v2-settings-card{padding:17px}}
+
+
+/* Clip controls: online state and IN/OUT editor */
+.v2-clip-actions .v2-clip-online{color:#65d69a;border-color:#235d46;background:#102e25;cursor:default}
+.v2-edit-overlay{position:fixed;inset:0;z-index:1400;display:grid;place-items:center;padding:18px;background:rgba(1,7,14,.78);backdrop-filter:blur(6px)}
+.v2-edit-dialog{width:min(440px,100%);box-sizing:border-box;padding:23px;border:1px solid #304b63;border-radius:16px;background:linear-gradient(155deg,#102338,#091522);box-shadow:0 24px 80px #0009}
+.v2-edit-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.v2-edit-head h2{margin:7px 0 0;color:#f0f6fc;font-size:19px;letter-spacing:-.4px}
+.v2-edit-head>button{width:34px;height:34px;display:grid;place-items:center;border:1px solid #30475f;border-radius:9px;background:#13263a;color:#c5d6e6;cursor:pointer}
+.v2-edit-dialog>p{margin:13px 0 20px;color:#9db1c5;font-size:12px;line-height:1.55}
+.v2-edit-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.v2-edit-fields label{display:flex;flex-direction:column;gap:7px;color:#b8cbdc;font-size:12px;font-weight:650}
+.v2-edit-fields input{width:100%;min-width:0;box-sizing:border-box;padding:11px 12px;border:1px solid #30475f;border-radius:9px;outline:none;background:#081624;color:#f1f7fc;font:13px 'DM Mono',monospace}
+.v2-edit-fields input:focus{border-color:#60bfe5;box-shadow:0 0 0 3px #60bfe522}
+.v2-edit-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:22px}
+.v2-edit-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 14px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer}
+.v2-edit-cancel{border:1px solid #30475f;background:#13263a;color:#c5d6e6}
+.v2-edit-save{border:1px solid #23694f;background:#14513b;color:#d9ffeb}
+@media(max-width:480px){.v2-edit-fields{grid-template-columns:1fr 1fr}.v2-edit-dialog{padding:18px}}
