@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Activity, Camera, Check, Clapperboard, Download, FileVideo, Filter, Link2, LogOut, Menu, Pencil, PenTool, Play, Plus, Presentation, Radio, Repeat, Scissors, Settings, Square, Upload, Video, X } from 'lucide-react';
+import { Activity, Camera, Check, Clapperboard, Download, FileVideo, Filter, Link2, LogOut, Menu, Pencil, PenTool, Layers, Play, Plus, Presentation, Radio, Repeat, Scissors, Settings, Square, Upload, Video, X } from 'lucide-react';
 import './v2.css';
 import { supabase } from './lib/supabase';
 
