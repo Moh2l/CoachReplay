@@ -267,7 +267,7 @@ const exportClip=(c:Clip)=>{if(c.blob){download(c.blob,safe(c.name)+'.webm');ret
      </div>
      <aside className="v2-analysis-clips"><div className="v2-analysis-clips-head"><b>Clips du match</b><span>{matchClips.length}</span></div>{matchClips.map(c=><button key={c.id} className={activeClip?.id===c.id?'active':''} onClick={()=>selectAnalysisClip(c)}><span className="v2-analysis-clip-play"><Play size={14}/></span><span><b>{c.name}</b><small>{time(c.start)} → {time(c.end)}</small><em>{c.tag}</em></span><span className="v2-analysis-clip-count">{c.annotations?.length||0}</span></button>)}</aside>
     </div>}
-   </section></section>:<section className="v2-workspace-coming v2-presentation-workspace">
+   </section>:<section className="v2-workspace-coming v2-presentation-workspace">
     <div className="v2-workspace-hero"><span className="v2-eyebrow">ESPACE 03 · DÉBRIEFING</span><div className="v2-workspace-hero-icon"><Presentation size={26}/></div><h1>Créer une présentation</h1><p>Compose un support de débriefing à partir des clips du match et des effets tactiques préparés dans l'espace Analyse.</p><span className="v2-workspace-status">ESPACE EN CONSTRUCTION</span></div>
     <div className="v2-presentation-steps">
      <article><span>01</span><div><b>Sélectionner les clips</b><p>Choisis les séquences à présenter parmi la bibliothèque du match.</p></div></article>
