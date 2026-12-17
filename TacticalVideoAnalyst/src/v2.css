@@ -1,4 +1,25 @@
 
+/* Sequencing is the only workspace that displays the source video. The player stays mounted but hidden on the other pages so YouTube does not reload when navigating back. */
+.v2-match-pages{grid-template-columns:minmax(0,1.25fr) minmax(310px,.75fr)}
+.v2-match-pages>.v2-workspace-tabs{grid-column:1/-1}
+.v2-match-pages>.v2-persistent-player{grid-column:1;grid-row:2;min-width:0}
+.v2-match-pages>.v2-main{grid-column:1;grid-row:3;min-width:0}
+.v2-match-pages>.v2-sequence-controls{grid-column:1;grid-row:4}
+.v2-match-pages>.v2-sequencage-page{grid-column:2;grid-row:2 / span 3;width:100%;min-height:0}
+.v2-match-pages>.v2-workspace-coming{grid-column:1/-1;grid-row:2}
+.v2-player-hidden{display:none!important}
+.v2-sequence-controls{padding:14px 16px;border:1px solid #26384b;border-radius:12px;background:#0e1a29;min-width:0}
+.v2-sequence-controls-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.v2-sequence-controls-head>div{display:grid;gap:4px}
+.v2-sequence-controls-head>div>b{color:#eaf3fb;font-size:14px}
+.v2-sequence-controls-head>span{color:#91a7bc;font:11px 'DM Mono',monospace}
+.v2-sequence-control-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.v2-sequence-control-row button,.v2-sequence-control-row select,.v2-sequence-control-row input{min-height:36px;border:1px solid #34495e;border-radius:8px;background:#142438;color:#eaf3fb;padding:0 10px;font-size:12px}
+.v2-sequence-control-row input{flex:1;min-width:120px}
+.v2-sequence-control-row .v2-create-sequence{background:#176548;border-color:#23845f;color:#fff;font-weight:700}
+.v2-sequence-control-row button:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:850px){.v2-match-pages{grid-template-columns:minmax(0,1fr)}.v2-match-pages>.v2-persistent-player,.v2-match-pages>.v2-main,.v2-match-pages>.v2-sequence-controls,.v2-match-pages>.v2-sequencage-page{grid-column:1;grid-row:auto}.v2-match-pages>.v2-workspace-coming{grid-column:1;grid-row:auto}}
+
 /* Dedicated match pages: no shared video player between workspaces. */
 .v2-match-pages{grid-template-columns:minmax(0,1fr)}
 .v2-match-pages>.v2-workspace-tabs{grid-column:1/-1}
