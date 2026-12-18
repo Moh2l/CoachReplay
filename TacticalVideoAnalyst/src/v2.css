@@ -515,3 +515,11 @@
 @media(max-width:900px){
  .v2-match-pages>.v2-persistent-player,.v2-match-pages>.v2-main,.v2-match-pages>.v2-sequence-controls,.v2-match-pages>.v2-sequencage-page{grid-column:1;grid-row:auto}
 }
+
+
+/* Analyse workspace: bring the montage editor and clip collection closer together. */
+@media(min-width:761px){
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-grid{grid-template-columns:minmax(0,1fr) 300px;column-gap:10px}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-editor{min-width:0}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-clips{margin-left:0}
+}
