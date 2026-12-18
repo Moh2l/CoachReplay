@@ -520,3 +520,9 @@
  .v2-sequence-sidebar>.v2-sequence-controls,.v2-sequence-sidebar>.v2-sequencage-page{width:100%;min-width:0;margin:0}
  .v2-sequence-sidebar>.v2-sequencage-page{min-height:0;max-height:none}
 }
+
+/* Unified per-clip action: capture with the configured crop/quality and upload in one step. */
+.v2-clip-actions .v2-clip-upload{border-color:#28658a;background:#12334a;color:#8bdcff}
+.v2-clip-actions .v2-clip-upload:hover:not(:disabled){border-color:#4bb7e8;background:#17445f;color:#e0f7ff}
+.v2-clip-actions .v2-clip-upload:disabled{opacity:.7;cursor:progress}
+.v2-clip-actions .v2-clip-online{opacity:1}
