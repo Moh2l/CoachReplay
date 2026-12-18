@@ -526,3 +526,10 @@
 .v2-clip-actions .v2-clip-upload:hover:not(:disabled){border-color:#4bb7e8;background:#17445f;color:#e0f7ff}
 .v2-clip-actions .v2-clip-upload:disabled{opacity:.7;cursor:progress}
 .v2-clip-actions .v2-clip-online{opacity:1}
+
+/* Bulk clip controls in the collection header */
+.v2-library-head{flex-wrap:wrap}
+.v2-library-head .v2-library-bulk{width:auto;min-height:31px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:6px 9px;border:1px solid #31546c;border-radius:7px;background:#123047;color:#a9e3f7;font-size:10px;font-weight:700;white-space:nowrap;cursor:pointer}
+.v2-library-head .v2-library-bulk:hover:not(:disabled){border-color:#4bb7e8;background:#17445f;color:#e8f8ff}
+.v2-library-head .v2-library-bulk:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:560px){.v2-library-head .v2-library-bulk{flex:1}.v2-library-head{gap:7px}}
