@@ -491,3 +491,15 @@
  .v2-annotation-editbar{align-items:stretch}
  .v2-annotation-edit-title{width:100%;margin-bottom:2px}
 }
+
+/* Analyse workspace: use the full match-page width instead of inheriting the two-column sequencing grid */
+.v2-match-pages>.v2-analysis-workspace{grid-column:1/-1;grid-row:auto;width:100%;max-width:none;min-width:0;margin:0 auto 30px}
+.v2-match-pages>.v2-analysis-workspace .v2-analysis-grid{grid-template-columns:minmax(0,1fr) 320px;gap:18px}
+.v2-match-pages>.v2-analysis-workspace .v2-analysis-editor{width:100%;min-width:0}
+.v2-match-pages>.v2-analysis-workspace .v2-analysis-stage{width:100%;min-height:320px}
+.v2-analysis-loop{display:flex;align-items:center;justify-content:center;gap:6px;min-height:30px;padding:6px 10px;border:1px solid #2a4055;border-radius:7px;background:#142437;color:#c5d5e4;font-size:10px;cursor:pointer;white-space:nowrap}
+.v2-analysis-loop:hover{border-color:#4a8eb2;color:#fff}
+.v2-analysis-loop.active{border-color:#2b9b78;background:#123d34;color:#9cf0d3}
+.v2-analysis-loop:disabled{opacity:.35;cursor:not-allowed}
+@media(max-width:980px){.v2-match-pages>.v2-analysis-workspace .v2-analysis-grid{grid-template-columns:minmax(0,1fr) 260px}}
+@media(max-width:760px){.v2-match-pages>.v2-analysis-workspace{width:100%;margin:0 auto 24px}.v2-match-pages>.v2-analysis-workspace .v2-analysis-grid{grid-template-columns:1fr}.v2-match-pages>.v2-analysis-workspace .v2-analysis-stage{min-height:0}}
