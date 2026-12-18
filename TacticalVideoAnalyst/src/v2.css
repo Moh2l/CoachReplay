@@ -503,3 +503,15 @@
 .v2-analysis-loop:disabled{opacity:.35;cursor:not-allowed}
 @media(max-width:980px){.v2-match-pages>.v2-analysis-workspace .v2-analysis-grid{grid-template-columns:minmax(0,1fr) 260px}}
 @media(max-width:760px){.v2-match-pages>.v2-analysis-workspace{width:100%;margin:0 auto 24px}.v2-match-pages>.v2-analysis-workspace .v2-analysis-grid{grid-template-columns:1fr}.v2-match-pages>.v2-analysis-workspace .v2-analysis-stage{min-height:0}}
+
+/* Sequencing layout: place the clip editor above the clip library in the right column. */
+@media(min-width:901px){
+ .v2-layout.v2-match-pages{grid-template-columns:minmax(0,1.25fr) minmax(320px,.75fr);align-items:start}
+ .v2-match-pages>.v2-persistent-player{grid-column:1;grid-row:1}
+ .v2-match-pages>.v2-main{grid-column:1;grid-row:2}
+ .v2-match-pages>.v2-sequence-controls{grid-column:2;grid-row:1;margin:0}
+ .v2-match-pages>.v2-sequencage-page{grid-column:2;grid-row:2 / span 2;width:100%;max-height:calc(100vh - 112px)}
+}
+@media(max-width:900px){
+ .v2-match-pages>.v2-persistent-player,.v2-match-pages>.v2-main,.v2-match-pages>.v2-sequence-controls,.v2-match-pages>.v2-sequencage-page{grid-column:1;grid-row:auto}
+}
