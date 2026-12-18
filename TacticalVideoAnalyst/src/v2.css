@@ -504,22 +504,19 @@
 @media(max-width:980px){.v2-match-pages>.v2-analysis-workspace .v2-analysis-grid{grid-template-columns:minmax(0,1fr) 260px}}
 @media(max-width:760px){.v2-match-pages>.v2-analysis-workspace{width:100%;margin:0 auto 24px}.v2-match-pages>.v2-analysis-workspace .v2-analysis-grid{grid-template-columns:1fr}.v2-match-pages>.v2-analysis-workspace .v2-analysis-stage{min-height:0}}
 
-/* Sequencing layout: place the clip editor above the clip library in the right column. */
+/* Sequencing layout: explicit left player column + right montage/collection stack.
+   The sidebar is a single grid item so its children no longer inherit the video row height. */
 @media(min-width:901px){
- .v2-layout.v2-match-pages{grid-template-columns:minmax(0,1.25fr) minmax(320px,.75fr);align-items:start}
- .v2-match-pages>.v2-persistent-player{grid-column:1;grid-row:1}
- .v2-match-pages>.v2-main{grid-column:1;grid-row:2}
- .v2-match-pages>.v2-sequence-controls{grid-column:2;grid-row:1;margin:0}
- .v2-match-pages>.v2-sequencage-page{grid-column:2;grid-row:2 / span 2;width:100%;max-height:calc(100vh - 112px)}
+ .v2-layout.v2-match-pages{grid-template-columns:minmax(0,1.25fr) minmax(320px,.75fr);column-gap:16px;row-gap:0;align-items:start}
+ .v2-match-pages>.v2-sequence-left{grid-column:1;grid-row:1;display:flex;flex-direction:column;gap:12px;min-width:0;width:100%}
+ .v2-match-pages>.v2-sequence-sidebar{grid-column:2;grid-row:1;display:flex;flex-direction:column;align-self:start;gap:12px;min-width:0;width:100%}
+ .v2-sequence-sidebar>.v2-sequence-controls,.v2-sequence-sidebar>.v2-sequencage-page{width:100%;min-width:0;margin:0}
+ .v2-sequence-sidebar>.v2-sequencage-page{min-height:0;max-height:none}
+ .v2-sequence-left>.v2-persistent-player,.v2-sequence-left>.v2-main{width:100%;min-width:0}
 }
 @media(max-width:900px){
- .v2-match-pages>.v2-persistent-player,.v2-match-pages>.v2-main,.v2-match-pages>.v2-sequence-controls,.v2-match-pages>.v2-sequencage-page{grid-column:1;grid-row:auto}
-}
-
-
-/* Analyse workspace: bring the montage editor and clip collection closer together. */
-@media(min-width:761px){
- .v2-match-pages>.v2-analysis-workspace .v2-analysis-grid{grid-template-columns:minmax(0,1fr) 300px;column-gap:10px}
- .v2-match-pages>.v2-analysis-workspace .v2-analysis-editor{min-width:0}
- .v2-match-pages>.v2-analysis-workspace .v2-analysis-clips{margin-left:0}
+ .v2-match-pages>.v2-sequence-left,.v2-match-pages>.v2-sequence-sidebar{grid-column:1;grid-row:auto;width:100%;min-width:0}
+ .v2-match-pages>.v2-sequence-left,.v2-match-pages>.v2-sequence-sidebar{display:flex;flex-direction:column;gap:12px}
+ .v2-sequence-sidebar>.v2-sequence-controls,.v2-sequence-sidebar>.v2-sequencage-page{width:100%;min-width:0;margin:0}
+ .v2-sequence-sidebar>.v2-sequencage-page{min-height:0;max-height:none}
 }
