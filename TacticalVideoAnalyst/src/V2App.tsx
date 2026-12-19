@@ -260,7 +260,7 @@ const exportClip=(c:Clip)=>{if(c.blob){download(c.blob,safe(c.name)+'.webm');ret
    </section>
    </aside>
    </>:workspaceTab==='analyse'?<section className="v2-analysis-workspace">
-    <div className="v2-analysis-heading"><div><span className="v2-eyebrow">ESPACE 02 · ANALYSE VIDÉO</span><h1>Téléstrateur tactique</h1><p>Choisis un clip, mets la vidéo en pause et dessine directement sur l'image. Chaque annotation est enregistrée avec son timecode.</p><small className="v2-analysis-shortcuts">Raccourcis : D dessin · Espace lecture/pause · ← / → navigation · Ctrl/Cmd + Z annuler</small></div><span className="v2-analysis-count">{matchClips.length} clip{matchClips.length>1?'s':''}</span></div>
+    <div className="v2-analysis-shortcuts v2-analysis-shortcuts-compact">Dessin : D · Lecture / pause : Espace · Navigation : ← / → · Annuler : Ctrl/Cmd + Z · {matchClips.length} clips</div>
     {matchClips.length===0?<div className="v2-analysis-empty"><PenTool size={30}/><b>Aucun clip à analyser</b><p>Commence par créer des séquences dans l'espace Séquençage. Elles apparaîtront ici automatiquement.</p><button className="v2-action" onClick={()=>setWorkspaceTab('sequencage')}>Aller au séquençage</button></div>:<div className="v2-analysis-grid">
      <div className="v2-analysis-editor">
       <div className="v2-analysis-toolbar">
