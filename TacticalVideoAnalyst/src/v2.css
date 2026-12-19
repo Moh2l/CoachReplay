@@ -814,3 +814,10 @@
  .v2-presentation-mode-body{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(220px,1fr) auto!important;overflow:auto!important}
  .v2-presentation-mode-player{min-height:260px!important}
 }
+
+@media(min-width:901px){
+ .v2-match-pages>.v2-analysis-workspace .v2-polygon-hint{
+  grid-column:2!important;grid-row:1!important;align-self:start!important;
+  justify-self:center!important;z-index:4!important;max-width:90%!important
+ }
+}
