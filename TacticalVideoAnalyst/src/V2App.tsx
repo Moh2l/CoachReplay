@@ -302,15 +302,21 @@ const exportClip=(c:Clip)=>{if(c.blob){download(c.blob,safe(c.name)+'.webm');ret
        </section>     </div>
      <aside className="v2-analysis-clips"><div className="v2-analysis-clips-head"><b>Clips du match</b><span>{matchClips.length}</span></div>{matchClips.map(c=><button key={c.id} className={activeClip?.id===c.id?'active':''} onClick={()=>selectAnalysisClip(c)}><span className="v2-analysis-clip-play"><Play size={14}/></span><span><b>{c.name}</b><small>{time(c.start)} → {time(c.end)}</small><em>{c.tag}</em></span><span className="v2-analysis-clip-count">{c.annotations?.length||0}</span></button>)}</aside>
     </div>}
-   </section>:<section className="v2-workspace-coming v2-presentation-workspace">
-    <div className="v2-workspace-hero"><span className="v2-eyebrow">ESPACE 03 · DÉBRIEFING</span><div className="v2-workspace-hero-icon"><Presentation size={26}/></div><h1>Créer une présentation</h1><p>Compose un support de débriefing à partir des clips du match et des effets tactiques préparés dans l'espace Analyse.</p><span className="v2-workspace-status">ESPACE EN CONSTRUCTION</span></div>
-    <div className="v2-presentation-steps">
-     <article><span>01</span><div><b>Sélectionner les clips</b><p>Choisis les séquences à présenter parmi la bibliothèque du match.</p></div></article>
-     <article><span>02</span><div><b>Organiser le déroulé</b><p>Réorganise les clips et construis le fil conducteur de ton intervention.</p></div></article>
-     <article><span>03</span><div><b>Ajouter les commentaires</b><p>Associe titres, consignes, commentaires et effets téléstrateur.</p></div></article>
-     <article><span>04</span><div><b>Présenter au staff ou aux joueurs</b><p>Lance un mode plein écran avec lecture enchaînée des séquences.</p></div></article>
+   </section>:<section className="v2-presentation-workspace">
+    <div className="v2-presentation-header"><div><span className="v2-eyebrow">ESPACE 03 · DÉBRIEFING</span><h1>Préparer la présentation</h1><p>Compose le déroulé de ton débriefing à partir des séquences du match.</p></div><div className="v2-presentation-header-actions"><span>{presentationClips.length} / {matchClips.length} clips sélectionnés</span><button type="button" className="v2-action" onClick={openPresentation} disabled={!presentationClips.length}><Play size={15}/> Lancer la présentation</button></div></div>
+    <div className="v2-presentation-titlebar"><label>Titre du débriefing<input value={presentationTitle} onChange={e=>setPresentationTitle(e.target.value)} placeholder="Ex. Débriefing · Organisation défensive"/></label><span>Les commentaires sont enregistrés avec chaque clip.</span></div>
+    <div className="v2-presentation-builder">
+     <section className="v2-presentation-detail">
+      {presentationClips.length===0?<div className="v2-presentation-empty"><Presentation size={28}/><b>Compose ton déroulé</b><p>Sélectionne des clips dans la liste pour construire ta présentation.</p></div>:<><div className="v2-presentation-preview-head"><div><span className="v2-eyebrow">SÉQUENCE {presentIndex+1} / {presentationClips.length}</span><b>{presentationClips[Math.min(presentIndex,presentationClips.length-1)]?.name}</b></div><button type="button" onClick={()=>void playClip(presentationClips[Math.min(presentIndex,presentationClips.length-1)])}><Play size={14}/> Lire le clip</button></div>
+       <div className="v2-presentation-preview"><div className="v2-presentation-preview-placeholder"><Video size={28}/><span>Utilise « Lire le clip » pour prévisualiser cette séquence.</span></div></div>
+       <label className="v2-presentation-comment">Commentaire / consigne<textarea rows={4} value={presentationNote} onChange={e=>savePresentationNote(e.target.value)} placeholder="Quel message veux-tu faire passer aux joueurs ?"/></label>
+       <div className="v2-presentation-detail-actions"><button type="button" onClick={()=>movePresentationClip(presentationClips[presentIndex].id,-1)} disabled={presentIndex===0}>↑ Monter dans le déroulé</button><button type="button" onClick={()=>movePresentationClip(presentationClips[presentIndex].id,1)} disabled={presentIndex===presentationClips.length-1}>↓ Descendre</button></div>
+      </>}
+     </section>
+     <aside className="v2-presentation-library"><div className="v2-presentation-library-head"><div><b>Clips du match</b><small>Coche les séquences à intégrer</small></div><button type="button" onClick={()=>setPresentationClipIds(matchClips.map(c=>c.id))} disabled={!matchClips.length}>Tout sélectionner</button></div>
+      {matchClips.length===0?<div className="v2-presentation-empty"><b>Aucun clip disponible</b><p>Crée d’abord des séquences dans Séquençage.</p><button type="button" onClick={()=>setWorkspaceTab('sequencage')}>Ouvrir Séquençage</button></div>:<div className="v2-presentation-clip-list">{matchClips.map(c=>{const index=presentationClipIds.indexOf(c.id);return <article key={c.id} className={index>=0?'included':''}><label><input type="checkbox" checked={index>=0} onChange={()=>togglePresentationClip(c.id)}/><span><b>{c.name}</b><small>{time(c.start)} → {time(c.end)} · {c.tag}</small></span></label>{index>=0&&<div className="v2-presentation-order"><small>{index+1}</small><button type="button" title="Monter" onClick={()=>movePresentationClip(c.id,-1)} disabled={index===0}>↑</button><button type="button" title="Descendre" onClick={()=>movePresentationClip(c.id,1)} disabled={index===presentationClipIds.length-1}>↓</button></div>}</article>})}</div>}
+     </aside>
     </div>
-    <div className="v2-workspace-note"><b>{matchClips.length} clip{matchClips.length>1?'s':''} disponible{matchClips.length>1?'s':''} pour ce match</b><p>La bibliothèque de séquences restera la source de tes présentations. Les clips et leurs futures annotations seront réutilisables dans plusieurs supports.</p></div>
    </section>}
    </>}
   </main>
