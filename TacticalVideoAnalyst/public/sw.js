@@ -2,7 +2,11 @@ const CACHE_NAME = 'tacticut-shell-v1';
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await cache.add('/');
+    const response = await fetch('/');
+    await cache.put('/', response.clone());
+    const html = await response.text();
+    const assets = [...html.matchAll(/(?:src|href)=[\"']([^\"']+\/assets\/[^\"']+)[\"']/g)].map(match => match[1]);
+    await Promise.all(assets.map(asset => cache.add(asset).catch(() => undefined)));
     await self.skipWaiting();
   })());
 });
