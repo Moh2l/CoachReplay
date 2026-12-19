@@ -698,3 +698,27 @@
 .v2-presentation-mode-player video{position:absolute!important;inset:0;width:100%!important;height:100%!important;max-width:100%;max-height:100%;object-fit:contain;background:#000}
 .v2-presentation-mode-player>.v2-youtube{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-width:0;min-height:0;overflow:hidden}
 .v2-presentation-mode-player>.v2-youtube iframe{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;border:0}
+
+
+/* Analyse desktop: tools dock on the LEFT, video in the centre, clips rail on the RIGHT. */
+@media(min-width:901px){
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-grid{grid-template-columns:minmax(0,1fr) 270px!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-grid.clips-collapsed{grid-template-columns:minmax(0,1fr) 44px!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-editor{grid-template-columns:92px minmax(0,1fr)!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-toolbar{grid-column:1!important;grid-row:1/5!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-editor>.v2-polygon-hint{grid-column:2!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-stage{grid-column:2!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-playerbar{grid-column:2!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-timeline{grid-column:2!important}
+}
+@media(min-width:901px) and (max-width:1180px){
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-grid{grid-template-columns:minmax(0,1fr) 225px!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-grid.clips-collapsed{grid-template-columns:minmax(0,1fr) 42px!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-editor{grid-template-columns:82px minmax(0,1fr)!important}
+}
+/* Keep YouTube's generated iframe inside a persistent, size-constrained wrapper. */
+.v2-presentation-preview{position:relative!important;width:100%!important;height:clamp(220px,32vh,360px)!important;min-height:220px!important;max-height:360px!important;overflow:hidden!important;contain:layout paint!important}
+.v2-presentation-preview-player{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;overflow:hidden!important}
+.v2-presentation-preview-player iframe{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;border:0!important}
+.v2-presentation-mode-youtube{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;overflow:hidden!important}
+.v2-presentation-mode-youtube iframe{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;border:0!important}
