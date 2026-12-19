@@ -631,3 +631,13 @@
  .v2-presentation-mode-body aside h3{margin:5px 0;font-size:16px}
  .v2-presentation-mode-body aside p{margin:5px 0;font-size:12px}
 }
+
+@media(max-width:760px){
+ .v2-match-pages>.v2-analysis-workspace{height:auto;max-height:none;overflow:visible}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-grid{display:grid;grid-template-columns:1fr;min-height:0;overflow:visible}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-editor{height:auto;overflow:visible}
+ .v2-analysis-toolbar{flex-wrap:wrap}
+ .v2-analysis-toolgroup,.v2-analysis-settings{max-width:100%;overflow-x:auto}
+ .v2-analysis-stage{min-height:220px;aspect-ratio:16/9!important}
+ .v2-analysis-clips{max-height:300px}
+}
