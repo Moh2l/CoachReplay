@@ -1003,3 +1003,40 @@
  .v2-global-playhead{position:absolute;top:0;bottom:0;width:2px;background:#ff5d5d;pointer-events:none}
  .v2-global-scrub-row input{width:100%;accent-color:#40b5e5}
 }
+
+
+/* TactiCUT Analyse — panneau d'édition discret et timeline plus dense. */
+@media(min-width:901px){
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-grid{
+  grid-template-rows:minmax(0,1fr) 48px 310px!important;
+ }
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-timeline.v2-global-timeline{
+  gap:4px!important;padding:7px 9px!important;
+ }
+ .v2-global-timeline-head{flex-basis:22px!important;min-height:22px!important}
+ .v2-global-timeline-content{gap:2px!important}
+ .v2-global-ruler,.v2-global-track{min-height:23px!important;height:23px!important}
+ .v2-global-ruler{height:25px!important}
+ .v2-global-track-lane{height:19px!important}
+ .v2-global-annotation-block{top:1px!important;height:17px!important;padding:0 4px!important;font-size:9px!important}
+ .v2-global-video-track .v2-global-track-lane{height:19px!important}
+ .v2-global-video-block{inset:1px 0!important;padding:0 6px!important}
+ .v2-global-timeline-content .v2-global-scrub-row{display:none!important}
+ .v2-annotation-editbar{
+  flex:0 0 auto!important;display:flex!important;align-items:center!important;flex-wrap:nowrap!important;
+  gap:7px!important;margin:2px 0 0!important;padding:4px 6px!important;
+  border:0!important;border-top:1px solid #263d53!important;border-radius:0!important;background:transparent!important;
+ }
+ .v2-annotation-edit-title{flex:0 0 auto!important;margin:0 5px 0 0!important;font-size:9px!important}
+ .v2-annotation-editbar label{flex-direction:row!important;align-items:center!important;gap:4px!important;white-space:nowrap!important;font-size:9px!important}
+ .v2-annotation-editbar label span{display:none!important}
+ .v2-annotation-editbar input{width:62px!important;min-height:24px!important;padding:3px 5px!important;font-size:10px!important}
+ .v2-annotation-editbar>button{min-height:24px!important;padding:3px 6px!important;font-size:9px!important}
+}
+@media(max-width:900px){
+ .v2-annotation-editbar{gap:6px!important;margin-top:5px!important;padding:7px!important}
+ .v2-annotation-edit-title{width:auto!important;margin:0!important}
+ .v2-annotation-editbar label{flex-direction:row!important;align-items:center!important}
+ .v2-annotation-editbar label span{display:none!important}
+ .v2-annotation-editbar input{width:72px!important;min-height:26px!important}
+}
