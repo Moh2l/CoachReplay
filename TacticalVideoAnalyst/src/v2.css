@@ -1040,3 +1040,37 @@
  .v2-annotation-editbar label span{display:none!important}
  .v2-annotation-editbar input{width:72px!important;min-height:26px!important}
 }
+
+
+/* Analyse: le lecteur reste grand, les commandes sont intégrées à l'en-tête de timeline. */
+@media(min-width:901px){
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-grid{
+  grid-template-rows:minmax(0,1fr) 310px!important;
+ }
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-toolbar{grid-row:1/3!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-stage{grid-row:1!important;min-height:0!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-timeline.v2-global-timeline{
+  grid-row:2!important;grid-column:2/4!important;min-height:0!important;
+ }
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-clips{grid-row:1/3!important}
+ .v2-global-timeline-head{gap:10px!important;min-width:0!important}
+ .v2-global-timeline-tools{gap:8px!important;flex:1 1 auto!important;justify-content:flex-end!important}
+ .v2-global-timeline-tools>label{font-size:10px!important}
+ .v2-global-timeline-tools select{padding:2px 4px!important}
+ .v2-global-timeline-tools .v2-global-time-readout{white-space:nowrap!important;font-size:11px!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-timeline-transport{
+  flex:0 1 auto!important;min-width:0!important;gap:3px!important;overflow-x:auto!important;
+ }
+ .v2-match-pages>.v2-analysis-workspace .v2-timeline-transport button{
+  flex:0 0 auto!important;min-height:25px!important;padding:4px 5px!important;
+  font-size:9px!important;gap:3px!important;
+ }
+ .v2-match-pages>.v2-analysis-workspace .v2-timeline-transport .v2-timeline-play{font-size:9px!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-timeline-transport .v2-analysis-loop{min-width:25px!important}
+}
+@media(max-width:900px){
+ .v2-global-timeline-head{align-items:flex-start!important}
+ .v2-global-timeline-tools{width:100%!important;justify-content:flex-start!important;flex-wrap:wrap!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-timeline-transport{flex:1 1 100%!important;order:3!important;overflow-x:auto!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-timeline-transport button{flex:0 0 auto!important}
+}
