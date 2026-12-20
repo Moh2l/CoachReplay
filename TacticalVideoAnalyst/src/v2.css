@@ -907,3 +907,48 @@
  .v2-match-pages>.v2-analysis-workspace .v2-analysis-toolgroup button span,
  .v2-match-pages>.v2-analysis-workspace .v2-analysis-toolgroup button small{display:none!important}
 }
+
+
+/* TactiCUT Analyse — montage non-destructif, grille stable type NLE. */
+@media(min-width:901px){
+ .v2-match-pages>.v2-analysis-workspace{height:calc(100dvh - 118px)!important;max-height:calc(100dvh - 118px)!important;min-height:560px!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-shortcuts{flex:0 0 24px!important;min-height:24px!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-grid{flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;display:grid!important;grid-template-columns:76px minmax(0,1fr) 292px!important;grid-template-rows:minmax(0,1fr) 58px 188px!important;gap:8px!important;overflow:hidden!important;align-items:stretch!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-editor{display:contents!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-toolbar{grid-column:1!important;grid-row:1/4!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;min-width:0!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;padding:10px 5px!important;background:#0b1725!important;border:1px solid #263d53!important;border-radius:10px!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-toolgroup,.v2-match-pages>.v2-analysis-workspace .v2-analysis-settings{display:flex!important;flex-direction:column!important;align-items:center!important;gap:7px!important;flex-wrap:nowrap!important;padding:0!important;border:0!important;background:transparent!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-toolgroup button,.v2-match-pages>.v2-analysis-workspace .v2-analysis-settings>button{width:42px!important;min-width:42px!important;height:42px!important;min-height:42px!important;display:grid!important;place-items:center!important;padding:0!important;border-radius:8px!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-toolgroup button span,.v2-match-pages>.v2-analysis-workspace .v2-analysis-toolgroup button small{display:none!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-settings label{display:flex!important;align-items:center!important;justify-content:center!important;width:42px!important;height:36px!important;padding:2px!important;gap:3px!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-settings label select{width:26px!important;min-width:26px!important;padding:1px!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-colors{display:grid!important;grid-template-columns:repeat(2,15px)!important;gap:7px!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-colors button{width:15px!important;height:15px!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-stage{grid-column:2!important;grid-row:1!important;align-self:stretch!important;justify-self:stretch!important;width:100%!important;height:100%!important;max-height:none!important;min-height:0!important;aspect-ratio:auto!important;position:relative!important;overflow:hidden!important;background:#02060b!important;border:1px solid #263d53!important;border-radius:10px!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-stage video{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;background:#000!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-playerbar{grid-column:2!important;grid-row:2!important;display:grid!important;grid-template-columns:64px minmax(80px,1fr) auto!important;align-items:center!important;gap:10px!important;min-width:0!important;min-height:0!important;padding:5px 9px!important;background:#0b1725!important;border:1px solid #263d53!important;border-radius:9px!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-scrubber{display:block!important;width:100%!important;min-width:0!important;height:18px!important;accent-color:#39a9d8!important;cursor:pointer!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-transport{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:5px!important;flex-wrap:nowrap!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-transport button{white-space:nowrap!important;padding:7px 8px!important;font-size:11px!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-finish{display:none!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-timeline{grid-column:2/4!important;grid-row:3!important;display:flex!important;flex-direction:column!important;min-width:0!important;min-height:0!important;max-height:none!important;height:100%!important;overflow:hidden!important;padding:10px 12px!important;background:#0b1725!important;border:1px solid #263d53!important;border-radius:10px!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-timeline-head{flex:0 0 auto!important;min-height:30px!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-annotation-timeline-scroll{flex:1 1 auto!important;min-height:0!important;overflow:auto!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-clips{grid-column:3!important;grid-row:1/3!important;display:flex!important;flex-direction:column!important;min-width:0!important;min-height:0!important;height:100%!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;padding:10px!important;gap:7px!important;background:#0b1725!important;border:1px solid #263d53!important;border-radius:10px!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-clips-head{position:sticky!important;top:0!important;z-index:3!important;flex:0 0 36px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;background:#0b1725!important;padding:2px 0 8px!important;border-bottom:1px solid #263d53!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-clips>button{flex:0 0 auto!important;width:100%!important;min-width:0!important;min-height:66px!important;display:grid!important;grid-template-columns:30px minmax(0,1fr) 22px!important;align-items:center!important;gap:8px!important;text-align:left!important;padding:9px!important;border:1px solid #263d53!important;border-radius:8px!important;background:#101f30!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-clips>button.active{border-color:#39a9d8!important;background:#123047!important;box-shadow:inset 3px 0 #39a9d8!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-clips>button>span:nth-child(2){min-width:0!important;overflow:hidden!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-clips>button b,.v2-match-pages>.v2-analysis-workspace .v2-analysis-clips>button small,.v2-match-pages>.v2-analysis-workspace .v2-analysis-clips>button em{display:block!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+}
+@media(max-width:900px){
+ .v2-match-pages>.v2-analysis-workspace{height:auto!important;max-height:none!important;overflow:visible!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto!important;height:auto!important;max-height:none!important;overflow:visible!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-editor{display:flex!important;flex-direction:column!important;min-width:0!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-toolbar{order:0!important;display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-stage{order:1!important;aspect-ratio:16/9!important;width:100%!important;height:auto!important;min-height:0!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-playerbar{order:2!important;display:flex!important;flex-wrap:wrap!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-scrubber{flex:1 1 100%!important;order:-1!important;width:100%!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-timeline{order:3!important;display:flex!important;flex-direction:column!important;max-height:260px!important;overflow:auto!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-clips{order:4!important;display:flex!important;flex-direction:column!important;max-height:280px!important;overflow:auto!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-clips>button{display:flex!important;flex:none!important;width:100%!important}
+}
