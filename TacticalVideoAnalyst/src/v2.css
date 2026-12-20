@@ -1074,3 +1074,39 @@
  .v2-match-pages>.v2-analysis-workspace .v2-timeline-transport{flex:1 1 100%!important;order:3!important;overflow-x:auto!important}
  .v2-match-pages>.v2-analysis-workspace .v2-timeline-transport button{flex:0 0 auto!important}
 }
+
+
+/* Analyse: corrige le chevauchement grille timeline / bibliothèque et agrandit le lecteur. */
+@media(min-width:901px){
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-grid{
+  grid-template-rows:minmax(0,1fr) 270px!important;
+ }
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-stage{
+  grid-column:2!important;grid-row:1!important;min-height:0!important;
+ }
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-clips{
+  grid-column:3!important;grid-row:1!important;
+  height:100%!important;min-height:0!important;max-height:100%!important;
+ }
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-timeline.v2-global-timeline{
+  grid-column:2/4!important;grid-row:2!important;
+  position:relative!important;z-index:2!important;width:100%!important;
+  min-width:0!important;overflow:hidden!important;
+ }
+ .v2-match-pages>.v2-analysis-workspace .v2-global-timeline-head{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  width:100%!important;min-width:0!important;overflow:visible!important;
+ }
+ .v2-match-pages>.v2-analysis-workspace .v2-global-timeline-tools{
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
+  flex:1 1 auto!important;width:auto!important;min-width:0!important;gap:8px!important;
+ }
+ .v2-match-pages>.v2-analysis-workspace .v2-timeline-transport{
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
+  flex:0 1 auto!important;min-width:0!important;overflow:visible!important;
+  margin-left:auto!important;
+ }
+ .v2-match-pages>.v2-analysis-workspace .v2-global-time-readout{
+  flex:0 0 auto!important;white-space:nowrap!important;margin-left:4px!important;
+ }
+}
