@@ -1110,3 +1110,50 @@
   flex:0 0 auto!important;white-space:nowrap!important;margin-left:4px!important;
  }
 }
+
+
+/* Timeline editing: piste vidéo en premier, étiquettes fixes et poignées de trim. */
+@media(min-width:901px){
+ .v2-match-pages>.v2-analysis-workspace .v2-global-timeline-scroll{
+  overflow:auto!important;position:relative!important;overscroll-behavior:contain;
+ }
+ .v2-match-pages>.v2-analysis-workspace .v2-global-timeline-content{
+  min-width:720px!important;position:relative!important;
+ }
+ .v2-match-pages>.v2-analysis-workspace .v2-global-track-name{
+  position:sticky!important;left:0!important;z-index:5!important;
+  background:#122236!important;box-shadow:5px 0 8px rgba(0,0,0,.24);
+ }
+ .v2-match-pages>.v2-analysis-workspace .v2-global-ruler>.v2-global-track-name{z-index:6!important}
+ .v2-match-pages>.v2-analysis-workspace .v2-global-video-track .v2-global-track-name{
+  color:#e7f6ff!important;border-color:#398db9!important;
+ }
+ .v2-global-pause-block{
+  position:absolute;top:1px;bottom:1px;display:flex;align-items:center;justify-content:center;
+  min-width:8px;overflow:hidden;border:1px dashed #e6a84d;border-radius:3px;
+  background:repeating-linear-gradient(135deg,#a56a2744 0,#a56a2744 5px,#e6a84d55 5px,#e6a84d55 10px);
+  color:#ffe2ae;font-size:9px;white-space:nowrap;pointer-events:none;
+ }
+ .v2-global-annotation-block{touch-action:none!important;cursor:grab!important}
+ .v2-global-annotation-block:active{cursor:grabbing!important}
+ .v2-block-resize{
+  position:absolute;top:0;bottom:0;width:7px;z-index:3;cursor:ew-resize;
+  background:rgba(255,255,255,.28);opacity:.65;
+ }
+ .v2-block-left{left:0;border-radius:3px 0 0 3px}
+ .v2-block-right{right:0;border-radius:0 3px 3px 0}
+ .v2-global-annotation-block>span:not(.v2-block-resize){pointer-events:none}
+ .v2-global-timeline-tools .v2-add-pause{
+  flex:0 0 auto;min-height:25px;padding:4px 7px!important;border:1px solid #b9853f!important;
+  border-radius:5px!important;background:#49351e!important;color:#ffe0a6!important;
+  font-size:9px!important;white-space:nowrap;
+ }
+}
+@media(max-width:900px){
+ .v2-global-timeline-scroll{overflow:auto!important}
+ .v2-global-track-name{position:sticky;left:0;z-index:4;background:#122236}
+ .v2-global-pause-block{position:absolute;inset:1px 0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#68491f;color:#ffe0a6;font-size:9px}
+ .v2-global-annotation-block{touch-action:none}
+ .v2-block-resize{position:absolute;top:0;bottom:0;width:7px;background:#ffffff55;z-index:3}
+ .v2-block-left{left:0}.v2-block-right{right:0}
+}
