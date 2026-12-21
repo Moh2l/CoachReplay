@@ -1261,5 +1261,9 @@
  position:absolute!important;top:1px!important;bottom:1px!important;height:auto!important;
  display:flex!important;align-items:center!important;justify-content:center!important;
  min-width:3px!important;padding:0 2px!important;
+ pointer-events:auto!important;touch-action:none!important;cursor:grab!important;z-index:2;
+ appearance:none!important;-webkit-appearance:none!important;border-style:dashed!important;
+ font-family:inherit!important;line-height:1!important;
 }
+.v2-global-pause-track .v2-global-pause-block:active{cursor:grabbing!important}
 .v2-global-pause-track .v2-global-pause-block span{font-size:8px;line-height:1;pointer-events:none}
