@@ -1233,3 +1233,33 @@
  .v2-analysis-pause-tool>span{font-size:16px;font-weight:800;line-height:16px}
  .v2-analysis-pause-tool>small{font-size:8px;line-height:10px}
 }
+
+
+/* Analyse: réduire fortement les marges latérales et exploiter la largeur du viewport. */
+@media(min-width:901px){
+ .v2-match-pages>.v2-analysis-workspace{
+  width:calc(100% + 24px)!important;max-width:none!important;
+  margin:0 -12px!important;padding:2px 2px 6px!important;
+ }
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-grid{
+  width:100%!important;max-width:none!important;
+  gap:5px!important;
+  grid-template-columns:52px minmax(0,1fr) var(--analysis-clips-width,292px)!important;
+ }
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-editor,
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-stage{
+  min-width:0!important;
+ }
+}
+@media(min-width:1200px){
+ .v2-match-pages>.v2-analysis-workspace .v2-analysis-grid{
+  grid-template-columns:48px minmax(0,1fr) var(--analysis-clips-width,270px)!important;
+ }
+}
+.v2-global-pause-track .v2-global-track-lane{position:relative!important}
+.v2-global-pause-track .v2-global-pause-block{
+ position:absolute!important;top:1px!important;bottom:1px!important;height:auto!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ min-width:3px!important;padding:0 2px!important;
+}
+.v2-global-pause-track .v2-global-pause-block span{font-size:8px;line-height:1;pointer-events:none}
