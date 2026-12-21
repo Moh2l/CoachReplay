@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Activity, ArrowUpRight, Camera, Check, Circle, Clapperboard, Download, FileVideo, Filter, Hexagon, Link2, LogOut, Menu, Pencil, PenTool, Layers, Play, Plus, Presentation, Radio, Repeat, Scissors, Settings, Square, Undo2, Trash2, Upload, Video, X } from 'lucide-react';
+import { Activity, ArrowUpRight, Camera, Check, Circle, Clapperboard, Download, FileVideo, Filter, Hexagon, Link2, LogOut, Menu, Pencil, PenTool, Layers, Play, Plus, Presentation, Radio, Repeat, Scissors, Settings, Square, Undo2, Trash2, Type, Upload, Video, X } from 'lucide-react';
 import './v2.css';
 import { supabase } from './lib/supabase';
 
@@ -275,6 +275,7 @@ const exportClip=(c:Clip)=>{if(c.blob){download(c.blob,safe(c.name)+'.webm');ret
        <div className="v2-analysis-toolgroup">
         <button className={drawingEnabled?'active':''} onClick={()=>{setDrawingEnabled(v=>!v);setDraftAnnotation(null);if(!drawingEnabled)analysisVideo.current?.pause()}} title={drawingEnabled?'Désactiver le dessin':'Activer le dessin'} aria-label="Activer ou désactiver le dessin"><Pencil size={17}/></button>
         {([{id:'arrow',label:'Flèche',icon:<ArrowUpRight size={18}/>},{id:'pencil',label:'Crayon',icon:<PenTool size={18}/>},{id:'player',label:'Joueur',icon:<Circle size={18}/>},{id:'zone',label:'Rectangle',icon:<Square size={18}/>},{id:'polygon',label:'Zone libre',icon:<Hexagon size={18}/>} ] as const).map(tool=><button key={tool.id} className={annotationTool===tool.id?'selected':''} onClick={()=>{setAnnotationTool(tool.id);setDrawingEnabled(true);setDraftAnnotation(null);analysisVideo.current?.pause()}} title={tool.label} aria-label={tool.label}>{tool.icon}</button>)}
+         <button type="button" className={annotationTool==='text'?'selected':''} onClick={()=>{setAnnotationTool('text');setDrawingEnabled(false);setDraftAnnotation(null);analysisVideo.current?.pause()}} title="Texte — double-clique sur la timeline pour insérer TEST" aria-label="Outil texte"><Type size={18}/></button>
        </div>
        <div className="v2-analysis-settings"><button type="button" className="v2-analysis-pause-tool" onClick={addTimelinePause} title="Insérer une pause au repère courant"><span>Ⅱ</span></button>
         <div className="v2-analysis-colors">{['#ffca55','#ef5350','#38a6ff','#31c48d','#ffffff'].map(color=><button key={color} style={{background:color}} className={annotationColor===color?'selected':''} onClick={()=>setAnnotationColor(color)} title={'Couleur '+color} aria-label={'Couleur '+color}/>)}</div>
