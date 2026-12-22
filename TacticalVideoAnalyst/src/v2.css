@@ -1267,3 +1267,16 @@
 }
 .v2-global-pause-track .v2-global-pause-block:active{cursor:grabbing!important}
 .v2-global-pause-track .v2-global-pause-block span{font-size:8px;line-height:1;pointer-events:none}
+
+
+/* Annotation quick editor: compact controls, geometry stays on the video canvas. */
+.v2-annotation-quick-edit{width:min(440px,calc(100vw - 28px))!important;max-height:min(78vh,620px)!important;overflow:auto!important}
+.v2-annotation-quick-edit>p{margin:8px 0 14px!important;font-size:12px!important;line-height:1.45!important;color:#9fb3c8!important}
+.v2-annotation-quick-fields{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+.v2-annotation-quick-fields>label{min-width:0!important}
+.v2-annotation-quick-fields input[type="color"]{width:100%!important;min-height:38px!important;padding:3px!important}
+.v2-annotation-quick-fields input:not([type="color"]){width:100%!important;min-width:0!important}
+.v2-annotation-quick-edit .v2-edit-actions{position:sticky!important;bottom:0!important;padding-top:10px!important;background:#102033!important}
+.v2-annotation-overlay{touch-action:none!important;user-select:none!important;-webkit-user-select:none!important}
+.v2-annotation-overlay g{touch-action:none!important;user-select:none!important}
+@media(max-width:520px){.v2-annotation-quick-fields{grid-template-columns:1fr!important}}
