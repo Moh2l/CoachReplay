@@ -1364,3 +1364,42 @@
 .v2-presentation-image-tools img{object-fit:contain;background:#071321}
 .v2-presentation-mode-image{max-width:100%;height:auto}
 .v2-presentation-mode-body aside{padding:clamp(16px,2.2vw,34px)!important;border-radius:12px}
+
+/* Presentation workspace: compact single-screen editor, slide editor right and annotated clip library left. */
+@media(min-width:901px){
+ .v2-match-pages:has(.v2-presentation-workspace){padding:0 18px 8px!important;overflow:hidden!important}
+ .v2-match-pages:has(.v2-presentation-workspace)>.v2-presentation-workspace{height:calc(100vh - 112px)!important;min-height:0!important;max-height:calc(100vh - 112px)!important;margin:8px 0 0!important;display:flex!important;flex-direction:column!important;gap:8px!important}
+ .v2-presentation-header{flex:0 0 auto!important;min-height:48px!important}
+ .v2-presentation-header h1{font-size:23px!important;margin:3px 0!important}
+ .v2-presentation-header p{margin:2px 0!important;font-size:11px!important}
+ .v2-presentation-titlebar{flex:0 0 auto!important;padding:8px 12px!important;margin:0!important;gap:10px!important}
+ .v2-presentation-titlebar label{display:flex!important;align-items:center!important;gap:8px!important;flex:0 1 330px!important;font-size:10px!important}
+ .v2-presentation-titlebar input{height:34px!important;max-width:none!important}
+ .v2-presentation-tools{gap:6px!important}
+ .v2-presentation-tools button{padding:7px 9px!important;font-size:10px!important}
+ .v2-presentation-tools>span{font-size:10px!important}
+ .v2-presentation-builder{flex:1 1 0!important;min-height:0!important;height:0!important;grid-template-columns:minmax(265px,320px) minmax(0,1fr)!important;grid-template-areas:"library detail"!important;gap:10px!important;align-items:stretch!important}
+ .v2-presentation-library{grid-area:library!important;max-height:none!important;height:100%!important;min-height:0!important;overflow:auto!important}
+ .v2-presentation-detail{grid-area:detail!important;min-height:0!important;height:100%!important;overflow:auto!important;padding:10px 12px!important}
+ .v2-presentation-preview-head{margin:0 0 7px!important}
+ .v2-presentation-preview{height:clamp(150px,22vh,230px)!important;min-height:150px!important;max-height:230px!important;flex:0 0 auto!important}
+ .v2-presentation-preview>video,.v2-presentation-annotated-player>video{width:100%!important;height:100%!important;object-fit:contain!important}
+ .v2-presentation-slide-editor{gap:7px!important;margin:8px 0!important;padding:10px!important}
+ .v2-presentation-slide-editor label{gap:4px!important}
+ .v2-presentation-slide-editor input,.v2-presentation-slide-editor textarea,.v2-presentation-slide-editor select{padding:7px 9px!important;font-size:11px!important}
+ .v2-presentation-slide-editor textarea{min-height:48px!important;max-height:66px!important}
+ .v2-presentation-format-toolbar{gap:7px!important;margin-top:5px!important}
+ .v2-presentation-format-toolbar label{font-size:10px!important}
+ .v2-presentation-format-toolbar select,.v2-presentation-format-toolbar input{min-height:31px!important}
+ .v2-presentation-image-tools{min-height:40px!important;margin-top:5px!important;padding:6px!important}
+ .v2-presentation-image-tools img{width:54px!important;height:36px!important}
+ .v2-presentation-comment{display:grid!important;grid-template-columns:125px minmax(0,1fr)!important;align-items:center!important;gap:8px!important;margin:6px 0!important;font-size:10px!important}
+ .v2-presentation-comment textarea{min-height:38px!important;max-height:52px!important;padding:6px 8px!important}
+ .v2-presentation-detail-actions{margin-top:5px!important}
+ .v2-presentation-clip-list{max-height:none!important;overflow:visible!important}
+}
+.v2-presentation-annotated-player{position:relative!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;background:#050a10!important}
+.v2-presentation-annotated-player>video{display:block;width:100%;height:100%;object-fit:contain}
+.v2-presentation-annotation-overlay{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;pointer-events:none!important;overflow:visible!important}
+.v2-presentation-annotation-overlay g{pointer-events:none!important}
+@media(max-width:900px){.v2-presentation-annotated-player{min-height:210px!important}}
