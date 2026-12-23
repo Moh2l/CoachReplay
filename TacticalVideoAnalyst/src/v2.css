@@ -1291,3 +1291,13 @@
 .v2-annotation-color-code input{width:100%;min-width:0;height:37px;padding:0 10px;border:1px solid #36516a;border-radius:8px;background:#102338;color:#f2f7fc;font:600 12px ui-monospace,SFMono-Regular,Menlo,monospace}
 .v2-annotation-color-code small{color:#8fa8bf;font-size:10px;font-weight:500}
 .v2-annotation-recent{display:grid;gap:8px}
+
+/* Compact annotation color selector: open the full palette only on demand. */
+.v2-annotation-color-picker{padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;gap:8px!important;position:relative}
+.v2-annotation-color-current{display:flex;align-items:center;gap:10px;min-height:38px}
+.v2-annotation-color-current-swatch{width:30px;height:30px;min-width:30px;border:2px solid #d5e5f2;border-radius:8px;box-shadow:0 0 0 2px #20384e;cursor:pointer}
+.v2-annotation-color-current>span{font:650 11px ui-monospace,SFMono-Regular,Menlo,monospace;color:#dce9f5}
+.v2-annotation-color-change{margin-left:auto;padding:6px 10px;border:1px solid #36516a;border-radius:7px;background:#102338;color:#cce2f4;font-size:11px;font-weight:700;cursor:pointer}
+.v2-annotation-color-menu{display:grid;gap:11px;padding:12px;border:1px solid #36516a;border-radius:10px;background:#102033;box-shadow:0 12px 30px #0008}
+.v2-annotation-color-menu .v2-annotation-color-swatches{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px;justify-items:center}
+.v2-annotation-color-menu .v2-annotation-color-swatches button{width:27px;height:27px;min-width:27px}
