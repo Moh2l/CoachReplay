@@ -1468,3 +1468,14 @@
  .v2-presentation-detail{display:flex!important;flex-direction:column!important}
  .v2-presentation-preview{width:100%!important;height:auto!important;min-height:210px!important;aspect-ratio:16/9!important}
 }
+
+/* Analyse preferences and timeline snapping controls */
+.v2-analysis-preferences{display:grid;gap:14px;margin-top:12px}
+.v2-analysis-preferences>label{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px 0;border-bottom:1px solid var(--border,#263747)}
+.v2-analysis-preferences>label>span{display:grid;gap:4px}
+.v2-analysis-preferences b{font-size:13px;color:var(--text,#e8eef5)}
+.v2-analysis-preferences small{font-size:11px;color:var(--muted,#91a1b2)}
+.v2-analysis-preferences select{min-width:145px;padding:9px 11px;border:1px solid var(--border,#35495c);border-radius:8px;background:var(--panel,#101c29);color:inherit}
+.v2-analysis-preferences input[type=checkbox]{width:19px;height:19px;accent-color:#18a5d6}
+.v2-timeline-magnet{border:1px solid var(--border,#35495c);border-radius:7px;padding:6px 9px;background:transparent;color:var(--muted,#91a1b2);font-size:11px;white-space:nowrap}
+.v2-timeline-magnet.active{border-color:#249bc7;background:#12334a;color:#7bd7ff}
