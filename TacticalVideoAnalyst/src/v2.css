@@ -1418,3 +1418,53 @@
  .v2-presentation-tools>span{display:none!important}
  .v2-presentation-launch,.v2-presentation-save{padding:8px 10px!important;font-size:10px!important}
 }
+
+/* Presentation editor: clips left, larger annotated player center, slide content right. */
+@media(min-width:901px){
+ .v2-presentation-builder{
+  grid-template-columns:minmax(220px,260px) minmax(0,1fr)!important;
+  grid-template-areas:"library detail"!important;
+ }
+ .v2-presentation-detail{
+  display:grid!important;
+  grid-template-columns:minmax(0,1.35fr) minmax(320px,.9fr)!important;
+  grid-template-rows:auto minmax(0,1fr) auto auto!important;
+  grid-template-areas:
+   "head head"
+   "player editor"
+   "pause editor"
+   "comment actions"!important;
+  align-content:stretch!important;
+  align-items:start!important;
+  gap:10px 14px!important;
+  overflow:auto!important;
+ }
+ .v2-presentation-preview-head{grid-area:head!important;grid-column:1/-1!important;margin:0!important}
+ .v2-presentation-preview{
+  grid-area:player!important;
+  width:100%!important;
+  height:clamp(300px,48vh,560px)!important;
+  min-height:300px!important;
+  max-height:560px!important;
+  align-self:start!important;
+ }
+ .v2-presentation-preview>div,.v2-presentation-preview-player,.v2-presentation-annotated-player{height:100%!important}
+ .v2-presentation-pause-summary{grid-area:pause!important;align-self:start!important;margin:0!important}
+ .v2-presentation-slide-editor{
+  grid-area:editor!important;
+  width:100%!important;
+  min-width:0!important;
+  height:100%!important;
+  margin:0!important;
+  align-self:stretch!important;
+  overflow-y:auto!important;
+  padding:12px!important;
+ }
+ .v2-presentation-comment{grid-area:comment!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;margin:0!important}
+ .v2-presentation-comment textarea{width:100%!important;min-height:64px!important}
+ .v2-presentation-detail-actions{grid-area:actions!important;display:flex!important;flex-wrap:wrap!important;gap:6px!important;align-self:end!important;margin:0!important}
+}
+@media(max-width:900px){
+ .v2-presentation-detail{display:flex!important;flex-direction:column!important}
+ .v2-presentation-preview{width:100%!important;height:auto!important;min-height:210px!important;aspect-ratio:16/9!important}
+}
