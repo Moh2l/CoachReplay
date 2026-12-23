@@ -1301,3 +1301,23 @@
 .v2-annotation-color-menu{display:grid;gap:11px;padding:12px;border:1px solid #36516a;border-radius:10px;background:#102033;box-shadow:0 12px 30px #0008}
 .v2-annotation-color-menu .v2-annotation-color-swatches{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px;justify-items:center}
 .v2-annotation-color-menu .v2-annotation-color-swatches button{width:27px;height:27px;min-width:27px}
+
+
+/* BETA Présentation — éditeur de diapositives et thèmes de diaporama. */
+.v2-presentation-slide-editor{display:grid;gap:12px;margin:14px 0;padding:16px;border:1px solid #2c455d;border-radius:12px;background:#0d1d2e}
+.v2-presentation-slide-editor-head{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#edf6ff;font-size:13px}
+.v2-presentation-slide-editor-head label{display:flex;align-items:center;gap:7px;color:#a9bfd3;font-size:11px}
+.v2-presentation-slide-editor label:not(.v2-presentation-slide-editor-head label){display:grid;gap:6px;color:#b8cadb;font-size:11px;font-weight:700}
+.v2-presentation-slide-editor input,.v2-presentation-slide-editor textarea,.v2-presentation-slide-editor select{width:100%;min-width:0;padding:10px 11px;border:1px solid #36516a;border-radius:8px;background:#102338;color:#f4f8fc;font:500 13px inherit;outline:none}
+.v2-presentation-slide-editor input:focus,.v2-presentation-slide-editor textarea:focus,.v2-presentation-slide-editor select:focus{border-color:#45b8e8;box-shadow:0 0 0 2px #45b8e822}
+.v2-presentation-slide-editor textarea{resize:vertical;line-height:1.5}
+.v2-presentation-slide-text{white-space:pre-wrap;line-height:1.55;color:#dce8f4}
+.v2-presentation-mode.theme-classic .v2-presentation-mode-body{background:#0d1b2b}
+.v2-presentation-mode.theme-dark .v2-presentation-mode-body{background:#070b12}
+.v2-presentation-mode.theme-light .v2-presentation-mode-body{background:#e8eef5;color:#14263a}
+.v2-presentation-mode.theme-light .v2-presentation-mode-body aside{color:#14263a}
+.v2-presentation-mode.theme-light .v2-presentation-mode-body aside p{color:#41566d}
+.v2-presentation-mode.theme-accent .v2-presentation-mode-body{background:linear-gradient(135deg,#102b45,#153e56 55%,#102033)}
+.v2-presentation-mode-body aside h3{font-size:clamp(22px,3vw,38px);line-height:1.12;margin:10px 0 14px}
+.v2-presentation-mode-body aside .v2-presentation-slide-text{font-size:clamp(15px,1.5vw,21px);padding:14px 16px;border-left:3px solid #43b7e7;background:#ffffff0b;border-radius:0 9px 9px 0}
+@media(max-width:800px){.v2-presentation-slide-editor-head{align-items:flex-start;flex-direction:column}.v2-presentation-slide-editor-head label{width:100%;justify-content:space-between}}
