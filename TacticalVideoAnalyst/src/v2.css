@@ -1395,3 +1395,6 @@
  .v2-match-pages>.v2-analysis-workspace .v2-analysis-clips{grid-column:1!important;grid-row:4!important}
  .v2-match-pages>.v2-analysis-workspace .v2-analysis-clips-list>button{flex-basis:190px!important}
 }
+
+.v2-analysis-offline{display:inline-flex!important;align-items:center!important;gap:5px!important;padding:5px 8px!important;border:1px solid #2d765f!important;border-radius:7px!important;background:#103528!important;color:#a8ebcb!important;font-size:10px!important;font-weight:700!important;white-space:nowrap!important;cursor:pointer!important}
+.v2-analysis-offline:disabled{opacity:.55!important;cursor:wait!important}
