@@ -1357,3 +1357,10 @@
  .v2-presentation-format-toolbar{grid-template-columns:1fr}
  .v2-presentation-preview{height:clamp(210px,45vw,360px)!important}
 }
+
+.v2-presentation-format-toolbar input[type=range]{accent-color:#35b6e8;padding:0!important}
+.v2-presentation-format-toolbar{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))!important}
+.v2-presentation-image-tools{min-height:76px}
+.v2-presentation-image-tools img{object-fit:contain;background:#071321}
+.v2-presentation-mode-image{max-width:100%;height:auto}
+.v2-presentation-mode-body aside{padding:clamp(16px,2.2vw,34px)!important;border-radius:12px}
